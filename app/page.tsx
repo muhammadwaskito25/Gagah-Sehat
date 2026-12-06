@@ -93,41 +93,52 @@ export default async function HomePage() {
           <TodaySlots slots={slots} packageId={quick.id} packageName={quick.name} durationMins={quick.duration_mins} today={today} closedToday={closedToday} />
         </section>
 
-        <BookingFlow settings={settings} room={room} packages={packages} today={today} />
-
-        <section className="mx-auto mt-28 max-w-6xl px-5">
-          <h2 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Isi ruangannya</h2>
-          <p className="mt-3 max-w-xl text-lg text-ink-700">{room.description || `${room.name}, muat sampai ${room.capacity} orang.`}</p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {room.features.map((f, i) => {
-              const Icon = featureIcon(f)
-              return (
-                <div key={f} className={`rounded-chunk border border-ink-200 p-6 bg-white`}>
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-grape-100 text-grape"><Icon size={26} /></span>
-                  <p className="mt-5 font-display text-xl font-bold leading-tight">{f}</p>
-                </div>
-              )
-            })}
+        <section className="mx-auto max-w-6xl px-5 pb-24">
+          <div className="grid gap-3 sm:grid-cols-3 sm:grid-rows-2">
+            <Photo src="/images/room-1.jpg" alt={`Ruang ${room.name} dengan TV besar dan sofa`} className="aspect-[16/10] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:min-h-[420px]" />
+            <Photo src="/images/console.jpg" alt="Konsol PS5 dan stik" className="aspect-[16/10]" />
+            <Photo src="/images/karaoke.jpg" alt="Mikrofon karaoke dan board games" className="aspect-[16/10]" />
           </div>
         </section>
 
-        <section className="mx-auto mt-28 grid max-w-6xl gap-10 px-5 lg:grid-cols-2">
+        <BookingFlow settings={settings} room={room} packages={packages} today={today} />
+
+        <section className="mx-auto mt-32 grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2 lg:gap-16">
+          <Photo src="/images/room-2.jpg" alt={`Suasana ${room.name}`} className="aspect-[4/3]" />
+          <div>
+            <h2 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Isi ruangannya</h2>
+            <p className="mt-3 max-w-lg text-lg text-ink-700">{room.description || `${room.name}, muat sampai ${room.capacity} orang.`}</p>
+            <ul className="mt-6 divide-y divide-ink-200 border-y border-ink-200">
+              {room.features.map((f) => {
+                const Icon = featureIcon(f)
+                return (
+                  <li key={f} className="flex items-center gap-4 py-3.5 text-lg font-semibold">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-grape-100 text-grape"><Icon size={22} /></span>
+                    {f}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </section>
+
+        <section className="mx-auto mt-32 grid max-w-6xl gap-12 px-5 lg:grid-cols-2 lg:gap-16">
           <div>
             <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Aturan main</h2>
             <ul className="mt-5 space-y-3 text-ink-700">
-              <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-grape" />Booking bisa dibuat sampai {settings.max_advance_days} hari ke depan, paling lambat {settings.min_notice_mins} menit sebelum mulai.</li>
-              <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-grape" />Pembayaran di kasir saat datang, tidak perlu transfer dulu.</li>
-              <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-grape" />Batal gratis sampai {settings.cancel_before_mins >= 60 ? `${settings.cancel_before_mins / 60} jam` : `${settings.cancel_before_mins} menit`} sebelum mulai lewat halaman Cek booking.</li>
-              <li className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-grape" />Maksimal {Math.min(settings.max_pax, room.capacity)} orang per sesi. Mau tambah waktu? Tanya kasir, selama jam setelahnya masih kosong.</li>
+              <li className="flex gap-3"><span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-grape" />Booking bisa dibuat sampai {settings.max_advance_days} hari ke depan, paling lambat {settings.min_notice_mins} menit sebelum mulai.</li>
+              <li className="flex gap-3"><span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-grape" />Pembayaran di kasir saat datang, tidak perlu transfer dulu.</li>
+              <li className="flex gap-3"><span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-grape" />Batal gratis sampai {settings.cancel_before_mins >= 60 ? `${settings.cancel_before_mins / 60} jam` : `${settings.cancel_before_mins} menit`} sebelum mulai lewat halaman Cek booking.</li>
+              <li className="flex gap-3"><span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-grape" />Maksimal {Math.min(settings.max_pax, room.capacity)} orang per sesi. Mau tambah waktu? Tanya kasir, selama jam setelahnya masih kosong.</li>
             </ul>
           </div>
           <div>
             <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Jam buka</h2>
-            <dl className="mt-5 divide-y-2 divide-dashed divide-ink-200 rounded-chunk border border-ink-200 bg-white px-5">
+            <dl className="mt-5 divide-y divide-ink-200 border-y border-ink-200">
               {hours.map((h) => (
                 <div key={h.day} className="flex justify-between py-2.5">
-                  <dt className="font-bold">{h.day}</dt>
-                  <dd className={h.text === 'Tutup' ? 'text-ink-500' : 'font-semibold'}>{h.text}</dd>
+                  <dt className="font-semibold">{h.day}</dt>
+                  <dd className={h.text === 'Tutup' ? 'text-ink-500' : 'font-medium'}>{h.text}</dd>
                 </div>
               ))}
             </dl>
@@ -149,6 +160,16 @@ export default async function HomePage() {
           </div>
         </div>
       </footer>
+    </div>
+  )
+}
+
+/** Foto: ganti file di public/images dengan fotomu sendiri (nama file sama), tidak perlu ubah kode. */
+function Photo({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
+  return (
+    <div className={`overflow-hidden rounded-chunk bg-ink-100 ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover" />
     </div>
   )
 }
