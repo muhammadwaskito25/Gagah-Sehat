@@ -62,6 +62,8 @@ export interface DayHours {
 
 export interface Settings {
   brand_name: string
+  /** Judul besar di beranda. */
+  headline: string
   tagline: string
   address: string
   phone: string

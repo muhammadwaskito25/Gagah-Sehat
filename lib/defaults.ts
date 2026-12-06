@@ -5,6 +5,7 @@ const day = (open = true, from = '10:00', to = '22:00'): DayHours => ({ open, fr
 /** Pengaturan awal. Semua bisa diubah owner di Admin > Pengaturan. */
 export const DEFAULT_SETTINGS: Settings = {
   brand_name: 'Playroom',
+  headline: 'Pilih jam, langsung main.',
   tagline: 'Private room buat main bareng',
   address: 'Alamat belum diisi',
   phone: '',

@@ -42,7 +42,7 @@ export default async function HomePage() {
       <main className="flex-1">
         <section className="mx-auto max-w-3xl px-5 pb-10 pt-8 text-center sm:pt-14">
           <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-            Satu ruang, tinggal main.
+            {settings.headline || 'Pilih jam, langsung main.'}
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-ink-700 sm:text-xl">
             {settings.tagline || 'Private space dengan TV, PS5, karaoke, dan board games. Pilih jam, datang, langsung seru.'}

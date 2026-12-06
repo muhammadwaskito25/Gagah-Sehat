@@ -3,6 +3,7 @@
 import { requireStaffAction } from '@/lib/server/auth'
 import { isDateString } from '@/lib/server/booking'
 import { hashPasswordSync } from '@/lib/server/password'
+import { DEFAULT_SETTINGS } from '@/lib/defaults'
 import { storedPhotos } from '@/lib/rooms'
 import { getStore, type Store } from '@/lib/server/store'
 import { addDays, dowOf, hhmmToMin, nowIn } from '@/lib/slots'
@@ -195,7 +196,8 @@ export async function saveSettingsAction(s: Settings): Promise<Res<Settings>> {
     const closed = (s.closed_dates ?? []).filter(isDateString).sort().slice(0, 200)
     return (await getStore()).saveSettings({
       brand_name: brand,
-      tagline: String(s.tagline ?? '').trim().slice(0, 80),
+      headline: String(s.headline ?? '').trim().slice(0, 60) || DEFAULT_SETTINGS.headline,
+      tagline: String(s.tagline ?? '').trim().slice(0, 140),
       address: String(s.address ?? '').trim().slice(0, 200),
       phone: String(s.phone ?? '').trim().slice(0, 30),
       whatsapp: String(s.whatsapp ?? '').trim().slice(0, 30),
