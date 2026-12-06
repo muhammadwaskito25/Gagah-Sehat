@@ -12,8 +12,8 @@ import { durationLabel, rupiah } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'
 
-/** Foto ruangan yang bisa digeser. Tambah foto lain di sini, mis. '/images/foto-2.jpg' (taruh filenya di public/images). */
-const ROOM_PHOTOS = ['/images/room-1.jpg']
+/** Dipakai selama belum ada foto yang diunggah lewat Admin > Foto. */
+const FALLBACK_PHOTOS = ['/images/room-1.jpg']
 
 export default async function HomePage() {
   let info: Awaited<ReturnType<typeof getPublicInfo>>
@@ -59,7 +59,7 @@ export default async function HomePage() {
 
         <section className="mx-auto max-w-5xl px-5" aria-labelledby="ruangan">
           <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-12">
-            <PhotoSlider photos={ROOM_PHOTOS} alt={`Ruang ${room.name} dengan TV besar dan sofa`} />
+            <PhotoSlider photos={settings.photos.length ? settings.photos : FALLBACK_PHOTOS} alt={`Ruang ${room.name} dengan TV besar dan sofa`} />
             <div className="min-w-0">
               <h2 id="ruangan" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{room.name}</h2>
               <p className="mt-2 text-ink-700 sm:text-lg">{room.description || `Satu ruangan tertutup, muat sampai ${room.capacity} orang.`}</p>

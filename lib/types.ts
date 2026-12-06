@@ -73,6 +73,8 @@ export interface Settings {
   cancel_before_mins: number
   max_pax: number
   closed_dates: string[]
+  /** URL foto ruangan (diunggah dari Admin > Foto). Foto pertama = foto utama. Kosong = pakai foto contoh. */
+  photos: string[]
 }
 
 export interface Staff {

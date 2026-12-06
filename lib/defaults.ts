@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cancel_before_mins: 60,
   max_pax: 10,
   closed_dates: [],
+  photos: [],
 }
 
 export const DEFAULT_ROOM: Omit<Room, 'id'> = {

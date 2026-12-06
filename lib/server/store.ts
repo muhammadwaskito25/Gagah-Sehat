@@ -18,6 +18,10 @@ export interface Store {
   readonly kind: 'supabase' | 'memory'
   getSettings(): Promise<Settings>
   saveSettings(patch: Partial<Settings>): Promise<Settings>
+  /** Simpan satu foto ruangan dan kembalikan URL publiknya. */
+  uploadPhoto(bytes: Uint8Array, contentType: string): Promise<string>
+  /** Hapus file foto (diabaikan kalau URL-nya bukan file buatan kita). */
+  removePhoto(url: string): Promise<void>
 
   listRooms(): Promise<Room[]>
   saveRoom(room: Partial<Room> & { name: string }): Promise<Room>

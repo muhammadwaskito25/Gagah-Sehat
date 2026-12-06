@@ -142,7 +142,7 @@ export default function BookingFlow({ settings, room, packages, today, initial =
                       {[room].map((r) => (
                         <li key={r.id} className="flex flex-col overflow-hidden rounded-2xl border border-grape bg-grape-50 sm:flex-row">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src="/images/room-1.jpg" alt={r.name} className="aspect-[16/9] w-full object-cover sm:aspect-auto sm:w-48" />
+                          <img src={settings.photos?.[0] || '/images/room-1.jpg'} alt={r.name} className="aspect-[16/9] w-full object-cover sm:aspect-auto sm:w-48" />
                           <div className="relative min-w-0 flex-1 p-4 pr-12">
                             <p className="font-display text-xl font-bold">{r.name}</p>
                             {r.description && <p className="mt-1 text-sm text-ink-700">{r.description}</p>}

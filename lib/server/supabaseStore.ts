@@ -18,6 +18,19 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
     const { count: pc } = await db.from('pr_packages').select('id', { count: 'exact', head: true })
     if (!pc) await db.from('pr_packages').insert(DEFAULT_PACKAGES)
   }
+  // Foto ruangan disimpan di Supabase Storage (bucket publik). Bucket dibuat otomatis kalau belum ada.
+  const BUCKET = 'playroom'
+  async function ensureBucket() {
+    const { data } = await db.storage.getBucket(BUCKET)
+    if (data) return
+    const { error } = await db.storage.createBucket(BUCKET, { public: true, fileSizeLimit: 5 * 1024 * 1024, allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'] })
+    if (error && !/already exists/i.test(error.message)) {
+      throw new Error(`Tempat simpan foto belum ada dan gagal dibuat otomatis (${error.message}). Buat bucket publik bernama "${BUCKET}" di Supabase, menu Storage.`)
+    }
+  }
+  let bucketReady: Promise<void> | null = null
+  const bucketOnce = () => (bucketReady ??= ensureBucket().catch((e) => { bucketReady = null; throw e }))
+
   let seeded: Promise<void> | null = null
   const seedOnce = () => (seeded ??= ensureSeed().catch(() => { seeded = null }))
 
@@ -34,6 +47,21 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
       const { error } = await db.from('pr_settings').upsert({ id: 1, data: next })
       if (error) fail(error)
       return next
+    },
+
+    async uploadPhoto(bytes, contentType) {
+      await bucketOnce()
+      const ext = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg'
+      const path = `rooms/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+      const { error } = await db.storage.from(BUCKET).upload(path, bytes, { contentType, cacheControl: '31536000', upsert: false })
+      if (error) throw new Error(`Upload foto gagal: ${error.message}`)
+      return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+    },
+    async removePhoto(url) {
+      const marker = `/storage/v1/object/public/${BUCKET}/`
+      const i = url.indexOf(marker)
+      if (i < 0) return
+      await db.storage.from(BUCKET).remove([decodeURIComponent(url.slice(i + marker.length))])
     },
 
     async listRooms() {

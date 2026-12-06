@@ -49,6 +49,8 @@ export function createMemoryStore(): Store {
     kind: 'memory',
     async getSettings() { return clone(m.settings) },
     async saveSettings(patch) { m.settings = { ...m.settings, ...patch }; return clone(m.settings) },
+    async uploadPhoto(bytes, contentType) { return `data:${contentType};base64,${Buffer.from(bytes).toString('base64')}` },
+    async removePhoto() {},
     async listRooms() { return clone([...m.rooms].sort((a, b) => a.sort - b.sort)) },
     async saveRoom(r) {
       const i = r.id ? m.rooms.findIndex((x) => x.id === r.id) : -1

@@ -196,6 +196,59 @@ export async function saveSettingsAction(s: Settings): Promise<Res<Settings>> {
   })
 }
 
+/* ───────────── Foto ruangan ───────────── */
+
+const MAX_PHOTOS = 8
+const MAX_PHOTO_BYTES = 4 * 1024 * 1024
+const looksLikeImage = (b: Uint8Array, type: string) =>
+  (type === 'image/jpeg' && b[0] === 0xff && b[1] === 0xd8) ||
+  (type === 'image/png' && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) ||
+  (type === 'image/webp' && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46)
+
+export async function addPhotoAction(form: FormData): Promise<Res<string[]>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    const file = form.get('photo')
+    if (!(file instanceof File)) throw new UserError('Pilih file foto dulu.')
+    if (file.size > MAX_PHOTO_BYTES) throw new UserError('Foto terlalu besar (maksimal 4 MB).')
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    if (!looksLikeImage(bytes, file.type)) throw new UserError('Format foto harus JPG, PNG, atau WebP.')
+    const store = await getStore()
+    const current = (await store.getSettings()).photos
+    if (current.length >= MAX_PHOTOS) throw new UserError(`Maksimal ${MAX_PHOTOS} foto. Hapus salah satu dulu.`)
+    let url: string
+    try {
+      url = await store.uploadPhoto(bytes, file.type)
+    } catch (e) {
+      throw new UserError(e instanceof Error ? e.message : 'Upload foto gagal.')
+    }
+    return (await store.saveSettings({ photos: [...current, url] })).photos
+  })
+}
+
+export async function removePhotoAction(url: string): Promise<Res<string[]>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    const store = await getStore()
+    const current = (await store.getSettings()).photos
+    if (!current.includes(url)) return current
+    const saved = await store.saveSettings({ photos: current.filter((p) => p !== url) })
+    await store.removePhoto(url).catch(() => {}) // file yatim tidak masalah, yang penting daftarnya sudah bersih
+    return saved.photos
+  })
+}
+
+/** Pindahkan foto ke urutan pertama = jadi foto utama di beranda dan halaman Pesan. */
+export async function makeMainPhotoAction(url: string): Promise<Res<string[]>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    const store = await getStore()
+    const current = (await store.getSettings()).photos
+    if (!current.includes(url)) throw new UserError('Foto tidak ditemukan.')
+    return (await store.saveSettings({ photos: [url, ...current.filter((p) => p !== url)] })).photos
+  })
+}
+
 /* ───────────── Staf ───────────── */
 
 export async function listStaffAction(): Promise<Res<PublicStaff[]>> {
