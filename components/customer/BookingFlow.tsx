@@ -7,27 +7,28 @@ import { dateLong, durationLabel, relativeDayLabel, rupiah, timeRange, waLink } 
 import { addDays, dowOf, isClosedDay, DAY_NAMES, minToHHMM, type Slot } from '@/lib/slots'
 import type { Pkg, Room, Settings } from '@/lib/types'
 
-export interface PickDetail {
+export interface InitialPick {
   packageId: string
   date: string
   startMin: number
 }
-export const PICK_EVENT = 'pr:pick'
 
 interface Props {
   settings: Settings
   room: Room
   packages: Pkg[]
   today: string
+  /** Jam yang sudah dipilih dari beranda (langsung ke langkah data). */
+  initial?: InitialPick | null
 }
 
 const STEPS = ['Paket', 'Waktu', 'Data kamu'] as const
 
-export default function BookingFlow({ settings, room, packages, today }: Props) {
-  const [step, setStep] = useState<1 | 2 | 3>(1)
-  const [pkgId, setPkgId] = useState<string>('')
-  const [date, setDate] = useState<string>(today)
-  const [startMin, setStartMin] = useState<number | null>(null)
+export default function BookingFlow({ settings, room, packages, today, initial = null }: Props) {
+  const [step, setStep] = useState<1 | 2 | 3>(initial ? 3 : 1)
+  const [pkgId, setPkgId] = useState<string>(initial?.packageId ?? '')
+  const [date, setDate] = useState<string>(initial?.date ?? today)
+  const [startMin, setStartMin] = useState<number | null>(initial?.startMin ?? null)
   const [slots, setSlots] = useState<Slot[] | null>(null)
   const [slotError, setSlotError] = useState('')
   const [name, setName] = useState('')
@@ -61,21 +62,6 @@ export default function BookingFlow({ settings, room, packages, today }: Props) 
   useEffect(() => {
     if (step >= 2 && pkgId) void loadSlots(date, pkgId)
   }, [step, pkgId, date, loadSlots])
-
-  // Klik jam dari kartu "Kosong hari ini" di bagian atas
-  useEffect(() => {
-    const onPick = (e: Event) => {
-      const d = (e as CustomEvent<PickDetail>).detail
-      setDone(null)
-      setPkgId(d.packageId)
-      setDate(d.date)
-      setStartMin(d.startMin)
-      setStep(3)
-      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-    window.addEventListener(PICK_EVENT, onPick)
-    return () => window.removeEventListener(PICK_EVENT, onPick)
-  }, [])
 
   const chosenSlot = slots?.find((s) => s.start_min === startMin && s.available) ?? null
   const endMin = chosenSlot?.end_min ?? (startMin !== null && pkg ? startMin + pkg.duration_mins : null)
@@ -112,7 +98,7 @@ export default function BookingFlow({ settings, room, packages, today }: Props) 
     <section id="pesan" ref={sectionRef} className="scroll-mt-6">
       <div className="mx-auto max-w-6xl px-5">
         <div className="mb-8 max-w-2xl">
-          <h2 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Pesan ruangannya</h2>
+          <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Pesan ruangannya</h1>
           <p className="mt-3 text-lg text-ink-700">Tiga langkah singkat. Tidak perlu bayar sekarang, cukup bayar di kasir saat datang.</p>
         </div>
 
