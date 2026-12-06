@@ -63,7 +63,7 @@ export default async function HomePage() {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-8 lg:grid-cols-[1.1fr_0.9fr] lg:pt-14">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-12 pt-8 lg:grid-cols-[1.1fr_0.9fr] lg:pt-14">
           <div>
             <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
               Satu ruang, tinggal main.
@@ -93,7 +93,7 @@ export default async function HomePage() {
           <TodaySlots slots={slots} packageId={quick.id} packageName={quick.name} durationMins={quick.duration_mins} today={today} closedToday={closedToday} />
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 pb-24">
+        <section className="mx-auto max-w-6xl px-5 pb-14">
           <div className="grid gap-3 sm:grid-cols-3 sm:grid-rows-2">
             <Photo src="/images/room-1.jpg" alt={`Ruang ${room.name} dengan TV besar dan sofa`} className="aspect-[16/10] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:min-h-[420px]" />
             <Photo src="/images/console.jpg" alt="Konsol PS5 dan stik" className="aspect-[16/10]" />
@@ -103,26 +103,7 @@ export default async function HomePage() {
 
         <BookingFlow settings={settings} room={room} packages={packages} today={today} />
 
-        <section className="mx-auto mt-32 grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-2 lg:gap-16">
-          <Photo src="/images/room-2.jpg" alt={`Suasana ${room.name}`} className="aspect-[4/3]" />
-          <div>
-            <h2 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Isi ruangannya</h2>
-            <p className="mt-3 max-w-lg text-lg text-ink-700">{room.description || `${room.name}, muat sampai ${room.capacity} orang.`}</p>
-            <ul className="mt-6 divide-y divide-ink-200 border-y border-ink-200">
-              {room.features.map((f) => {
-                const Icon = featureIcon(f)
-                return (
-                  <li key={f} className="flex items-center gap-4 py-3.5 text-lg font-semibold">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-grape-100 text-grape"><Icon size={22} /></span>
-                    {f}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        </section>
-
-        <section className="mx-auto mt-32 grid max-w-6xl gap-12 px-5 lg:grid-cols-2 lg:gap-16">
+        <section className="mx-auto mt-20 grid max-w-6xl gap-10 px-5 lg:grid-cols-2 lg:gap-16">
           <div>
             <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Aturan main</h2>
             <ul className="mt-5 space-y-3 text-ink-700">
@@ -146,7 +127,7 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <footer className="mt-28 border-t border-ink-200 bg-ink text-white">
+      <footer className="mt-20 border-t border-ink-200 bg-ink text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-8 px-5 py-10">
           <div>
             <p className="font-display text-2xl font-bold">{settings.brand_name}</p>
