@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import PhotoSlider from '@/components/customer/PhotoSlider'
 import TodaySlots from '@/components/customer/TodaySlots'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
@@ -10,6 +11,9 @@ import { isClosedDay } from '@/lib/slots'
 import { durationLabel, rupiah } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'
+
+/** Foto ruangan yang bisa digeser. Tambah foto lain di sini, mis. '/images/foto-2.jpg' (taruh filenya di public/images). */
+const ROOM_PHOTOS = ['/images/room-1.jpg']
 
 export default async function HomePage() {
   let info: Awaited<ReturnType<typeof getPublicInfo>>
@@ -54,32 +58,39 @@ export default async function HomePage() {
         </section>
 
         <section className="mx-auto max-w-5xl px-5" aria-labelledby="ruangan">
-          <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
-            <Photo src="/images/room-1.jpg" alt={`Ruang ${room.name} dengan TV besar dan sofa`} className="aspect-[4/3]" />
+          <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-12">
+            <PhotoSlider photos={ROOM_PHOTOS} alt={`Ruang ${room.name} dengan TV besar dan sofa`} />
             <div className="min-w-0">
               <h2 id="ruangan" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{room.name}</h2>
-              <p className="mt-3 text-lg text-ink-700">{room.description || `Satu ruangan tertutup, muat sampai ${room.capacity} orang.`}</p>
+              <p className="mt-2 text-ink-700 sm:text-lg">{room.description || `Satu ruangan tertutup, muat sampai ${room.capacity} orang.`}</p>
 
-              <ul className="mt-6 divide-y divide-ink-200 border-y border-ink-200">
+              <ul className="mt-5 grid grid-cols-2 gap-2.5">
                 {room.features.map((f) => {
                   const Icon = featureIcon(f)
-                  const note = featureNote(f)
                   return (
-                    <li key={f} className="flex items-center gap-4 py-3.5">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-grape-100 text-grape"><Icon size={22} /></span>
-                      <div className="min-w-0">
-                        <p className="font-bold">{f}</p>
-                        {note && <p className="text-sm text-ink-500">{note}</p>}
-                      </div>
+                    <li key={f} className="flex items-center gap-2.5 rounded-xl border border-ink-200 bg-white px-3 py-2.5">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-grape-100 text-grape"><Icon size={18} /></span>
+                      <span className="min-w-0 text-sm font-bold leading-tight">{f}</span>
                     </li>
                   )
                 })}
               </ul>
 
-              <dl className="mt-5 divide-y divide-ink-200 border-b border-ink-200">
-                <Fact label="Kapasitas" value={`Sampai ${room.capacity} orang`} />
-                {cheapest && <Fact label="Harga mulai" value={`${rupiah(cheapest.price)} / ${durationLabel(cheapest.duration_mins)}`} />}
-                <Fact label="Hari ini" value={todayText} muted={todayText === 'Tutup'} />
+              <dl className="mt-3 grid grid-cols-3 divide-x divide-ink-200 rounded-xl border border-ink-200 bg-white text-center">
+                <div className="px-2 py-3">
+                  <dt className="text-xs font-semibold text-ink-500">Kapasitas</dt>
+                  <dd className="mt-0.5 text-sm font-bold">{room.capacity} orang</dd>
+                </div>
+                {cheapest && (
+                  <div className="px-2 py-3">
+                    <dt className="text-xs font-semibold text-ink-500">Harga mulai</dt>
+                    <dd className="mt-0.5 text-sm font-bold">{rupiah(cheapest.price)}<span className="block text-xs font-medium text-ink-500">per {durationLabel(cheapest.duration_mins)}</span></dd>
+                  </div>
+                )}
+                <div className="px-2 py-3">
+                  <dt className="text-xs font-semibold text-ink-500">Hari ini</dt>
+                  <dd className={`mt-0.5 text-sm font-bold ${todayText === 'Tutup' ? 'text-ink-500' : ''}`}>{todayText}</dd>
+                </div>
               </dl>
             </div>
           </div>
@@ -89,33 +100,4 @@ export default async function HomePage() {
       <SiteFooter settings={settings} />
     </div>
   )
-}
-
-/** Foto: ganti file di public/images dengan fotomu sendiri (nama file sama), tidak perlu ubah kode. */
-function Photo({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
-  return (
-    <div className={`overflow-hidden rounded-chunk bg-ink-100 ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover" />
-    </div>
-  )
-}
-
-function Fact({ label, value, muted = false }: { label: string; value: string; muted?: boolean }) {
-  return (
-    <div className="flex justify-between gap-4 py-2.5">
-      <dt className="font-semibold">{label}</dt>
-      <dd className={muted ? 'text-ink-500' : 'font-medium'}>{value}</dd>
-    </div>
-  )
-}
-
-/** Keterangan singkat di bawah nama fasilitas. Ubah kalimatnya di sini kalau isi ruanganmu berbeda. */
-function featureNote(name: string): string {
-  const n = name.toLowerCase()
-  if (/tv|layar|monitor|proyektor/.test(n)) return 'Layar besar buat nonton dan main bareng'
-  if (/karaoke|mic/.test(n)) return 'Mikrofon sudah disiapkan'
-  if (/board|kartu|catur|uno/.test(n)) return 'Beberapa pilihan board game'
-  if (/ps|playstation|konsol|console|switch|xbox/.test(n)) return 'Konsol dan stik sudah disiapkan'
-  return ''
 }
