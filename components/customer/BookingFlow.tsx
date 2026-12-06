@@ -108,26 +108,29 @@ export default function BookingFlow({ settings, room, packages, today, initial =
               <Success data={done} settings={settings} onAgain={reset} />
             ) : (
               <>
-                <ol className="mb-8 flex flex-wrap gap-2" aria-label="Langkah booking">
+                <ol className="mb-8 flex" aria-label="Langkah booking">
                   {STEPS.map((label, i) => {
                     const n = (i + 1) as 1 | 2 | 3
                     const active = step === n
                     const complete = step > n
                     return (
-                      <li key={label}>
+                      <li key={label} className="relative flex-1">
+                        {i < STEPS.length - 1 && <span aria-hidden="true" className={`absolute left-1/2 top-4 h-0.5 w-full ${complete ? 'bg-grape' : 'bg-ink-200'}`} />}
                         <button
                           type="button"
                           disabled={n > step && !(n === 2 && canNext2) && !(n === 3 && canNext3)}
                           onClick={() => setStep(n)}
                           aria-current={active ? 'step' : undefined}
-                          className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition ${
-                            active ? 'border-grape bg-grape-100 text-grape-600' : complete ? 'border-ink-200 bg-grape-50 text-grape' : 'border-ink-200 text-ink-500'
-                          } disabled:opacity-60`}
+                          className="relative flex w-full flex-col items-center gap-2 disabled:opacity-60"
                         >
-                          <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${active ? 'bg-ink text-white' : complete ? 'bg-grape text-white' : 'bg-ink-100'}`}>
-                            {complete ? <IconCheck size={12} strokeWidth={3} /> : n}
+                          <span
+                            className={`grid h-8 w-8 place-items-center rounded-full border-2 text-sm font-bold transition ${
+                              active ? 'border-grape bg-grape text-white ring-4 ring-grape/20' : complete ? 'border-grape bg-grape text-white' : 'border-ink-200 bg-white text-ink-500'
+                            }`}
+                          >
+                            {complete ? <IconCheck size={14} strokeWidth={3} /> : n}
                           </span>
-                          {label}
+                          <span className={`text-xs font-bold ${active ? 'text-grape-600' : complete ? 'text-ink' : 'text-ink-500'}`}>{label}</span>
                         </button>
                       </li>
                     )
