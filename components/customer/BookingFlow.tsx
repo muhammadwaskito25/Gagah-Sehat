@@ -112,12 +112,12 @@ export default function BookingFlow({ settings, room, packages, today }: Props) 
     <section id="pesan" ref={sectionRef} className="scroll-mt-6">
       <div className="mx-auto max-w-6xl px-5">
         <div className="mb-8 max-w-2xl">
-          <h2 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Pesan ruangannya</h2>
+          <h2 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Pesan ruangannya</h2>
           <p className="mt-3 text-lg text-ink-700">Tiga langkah singkat. Tidak perlu bayar sekarang, cukup bayar di kasir saat datang.</p>
         </div>
 
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px]">
-          <div className="rounded-chunk border-2 border-ink bg-white p-5 shadow-sticker sm:p-8">
+          <div className="rounded-chunk border border-ink-200 bg-white p-5 shadow-sticker sm:p-8">
             {done ? (
               <Success data={done} settings={settings} onAgain={reset} />
             ) : (
@@ -134,8 +134,8 @@ export default function BookingFlow({ settings, room, packages, today }: Props) 
                           disabled={n > step && !(n === 2 && canNext2) && !(n === 3 && canNext3)}
                           onClick={() => setStep(n)}
                           aria-current={active ? 'step' : undefined}
-                          className={`flex items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold transition ${
-                            active ? 'border-ink bg-lemon text-ink' : complete ? 'border-ink-200 bg-grape-50 text-grape' : 'border-ink-200 text-ink-500'
+                          className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition ${
+                            active ? 'border-grape bg-grape-100 text-grape-600' : complete ? 'border-ink-200 bg-grape-50 text-grape' : 'border-ink-200 text-ink-500'
                           } disabled:opacity-60`}
                         >
                           <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${active ? 'bg-ink text-white' : complete ? 'bg-grape text-white' : 'bg-ink-100'}`}>
@@ -152,9 +152,9 @@ export default function BookingFlow({ settings, room, packages, today }: Props) 
                   <div>
                     <h3 className="font-display text-2xl font-bold">Mau main berapa lama?</h3>
                     <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                      {packages.map((p, i) => {
+                      {packages.map((p) => {
                         const sel = p.id === pkgId
-                        const tint = ['bg-mint-100', 'bg-bubblegum-100', 'bg-lemon-100', 'bg-grape-50'][i % 4]
+                        const tint = 'bg-white'
                         return (
                           <button
                             key={p.id}
@@ -164,16 +164,16 @@ export default function BookingFlow({ settings, room, packages, today }: Props) 
                               setStartMin(null)
                             }}
                             aria-pressed={sel}
-                            className={`group relative rounded-2xl border-2 p-4 text-left transition ${sel ? 'border-ink bg-grape text-white shadow-sticker-sm' : `border-ink-200 ${tint} hover:border-ink`}`}
+                            className={`group relative rounded-2xl border p-4 text-left transition ${sel ? 'border-grape bg-grape text-white shadow-sticker-sm' : `border-ink-200 ${tint} hover:border-grape`}`}
                           >
                             <div className={`flex items-center gap-1.5 text-xs font-bold ${sel ? 'text-white/80' : 'text-ink-500'}`}>
                               <IconClock size={14} /> {durationLabel(p.duration_mins)}
                             </div>
-                            <div className="mt-3 font-display text-2xl font-extrabold">{p.name}</div>
+                            <div className="mt-3 font-display text-2xl font-bold">{p.name}</div>
                             <div className="mt-1 text-lg font-bold">{rupiah(p.price)}</div>
                             {p.description && <p className={`mt-2 text-sm ${sel ? 'text-white/80' : 'text-ink-700'}`}>{p.description}</p>}
                             {sel && (
-                              <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-lemon text-ink">
+                              <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-white text-grape">
                                 <IconCheck size={14} strokeWidth={3} />
                               </span>
                             )}
@@ -181,7 +181,7 @@ export default function BookingFlow({ settings, room, packages, today }: Props) 
                         )
                       })}
                     </div>
-                    {packages.length === 0 && <p className="mt-4 rounded-xl bg-lemon-100 p-4 text-sm font-semibold">Paket belum tersedia untuk dibooking online. Hubungi kami lewat WhatsApp.</p>}
+                    {packages.length === 0 && <p className="mt-4 rounded-xl bg-ink-100 p-4 text-sm font-semibold">Paket belum tersedia untuk dibooking online. Hubungi kami lewat WhatsApp.</p>}
                     <div className="mt-8 flex justify-end">
                       <button type="button" className="btn-primary" disabled={!canNext2} onClick={() => setStep(2)}>
                         Pilih waktu <IconArrow size={18} />
@@ -210,12 +210,12 @@ export default function BookingFlow({ settings, room, packages, today }: Props) 
                                 setDate(d)
                                 setStartMin(null)
                               }}
-                              className={`flex w-[68px] shrink-0 flex-col items-center rounded-2xl border-2 py-2.5 transition ${
-                                sel ? 'border-ink bg-grape text-white shadow-sticker-sm' : closed ? 'border-dashed border-ink-200 text-ink-300' : 'border-ink-200 hover:border-ink'
+                              className={`flex w-[68px] shrink-0 flex-col items-center rounded-2xl border py-2.5 transition ${
+                                sel ? 'border-grape bg-grape text-white shadow-sticker-sm' : closed ? 'border-dashed border-ink-200 text-ink-300' : 'border-ink-200 hover:border-grape'
                               }`}
                             >
                               <span className={`text-[11px] font-bold ${sel ? 'text-white/80' : 'text-ink-500'}`}>{d === today ? 'Hari ini' : DAY_NAMES[dowOf(d)].slice(0, 3)}</span>
-                              <span className="font-display text-2xl font-extrabold leading-none">{dd}</span>
+                              <span className="font-display text-2xl font-bold leading-none">{dd}</span>
                               <span className={`text-[11px] ${sel ? 'text-white/80' : 'text-ink-500'}`}>{closed ? 'Tutup' : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][mo - 1]}</span>
                             </button>
                           )
@@ -246,11 +246,11 @@ export default function BookingFlow({ settings, room, packages, today }: Props) 
                               aria-checked={sel}
                               disabled={!s.available}
                               onClick={() => setStartMin(s.start_min)}
-                              className={`rounded-xl border-2 px-2 py-2.5 text-center transition ${
-                                sel ? 'border-ink bg-grape text-white shadow-sticker-sm' : s.available ? 'border-ink-200 hover:border-grape hover:bg-grape-50' : 'border-transparent bg-ink-100 text-ink-300 line-through'
+                              className={`rounded-xl border px-2 py-2.5 text-center transition ${
+                                sel ? 'border-grape bg-grape text-white shadow-sticker-sm' : s.available ? 'border-ink-200 hover:border-grape hover:bg-grape-50' : 'border-transparent bg-ink-100 text-ink-300 line-through'
                               }`}
                             >
-                              <div className="font-display text-lg font-extrabold leading-tight">{s.label}</div>
+                              <div className="font-display text-lg font-bold leading-tight">{s.label}</div>
                               <div className={`text-[11px] ${sel ? 'text-white/80' : ''}`}>s/d {minToHHMM(s.end_min)}</div>
                             </button>
                           )
@@ -287,7 +287,7 @@ export default function BookingFlow({ settings, room, packages, today }: Props) 
                         <span className="label">Jumlah orang</span>
                         <div className="flex items-center gap-3">
                           <button type="button" className="btn-soft !p-3" onClick={() => setPax((p) => Math.max(1, p - 1))} aria-label="Kurangi"><IconMinus size={18} /></button>
-                          <span className="min-w-8 text-center font-display text-2xl font-extrabold" aria-live="polite">{pax}</span>
+                          <span className="min-w-8 text-center font-display text-2xl font-bold" aria-live="polite">{pax}</span>
                           <button type="button" className="btn-soft !p-3" onClick={() => setPax((p) => Math.min(maxPax, p + 1))} aria-label="Tambah"><IconPlus size={18} /></button>
                           <span className="text-xs text-ink-500">maks. {maxPax}</span>
                         </div>
@@ -329,10 +329,10 @@ function Summary({ room, pkg, date, startMin, endMin, today, pax, step, done }: 
     { icon: <IconUsers size={16} />, label: 'Orang', value: step >= 3 ? `${pax} orang` : null },
   ]
   return (
-    <aside className="lg:sticky lg:top-6" aria-label="Ringkasan booking" style={{ filter: 'drop-shadow(4px 4px 0 #16123A)' }}>
-      <div className="ticket overflow-hidden border-2 border-ink bg-lemon">
+    <aside className="lg:sticky lg:top-6" aria-label="Ringkasan booking" style={{ filter: 'drop-shadow(0 14px 22px rgba(22,18,58,.12))' }}>
+      <div className="ticket overflow-hidden border border-grape/25 bg-grape-50">
         <div className="p-6">
-          <p className="font-display text-lg font-extrabold">{done ? 'Tiketmu sudah jadi' : 'Tiket kamu'}</p>
+          <p className="font-display text-lg font-bold">{done ? 'Tiketmu sudah jadi' : 'Tiket kamu'}</p>
           <p className="text-sm font-semibold text-ink-700">{room.name}</p>
         </div>
         <div className="dash-h mx-6 h-[2px]" />
@@ -350,7 +350,7 @@ function Summary({ room, pkg, date, startMin, endMin, today, pax, step, done }: 
         <div className="dash-h mx-6 h-[2px]" />
         <div className="flex items-end justify-between p-6">
           <span className="text-sm font-bold text-ink-700">Bayar di tempat</span>
-          <span className="font-display text-3xl font-extrabold">{pkg ? rupiah(pkg.price) : 'Rp0'}</span>
+          <span className="font-display text-3xl font-bold">{pkg ? rupiah(pkg.price) : 'Rp0'}</span>
         </div>
       </div>
       <span className="sr-only">{relativeDayLabel(date, today)}</span>
@@ -362,14 +362,14 @@ function Success({ data, settings, onAgain }: { data: BookingSummary; settings: 
   const msg = `Halo ${settings.brand_name}, saya sudah booking. Kode ${data.code}, ${dateLong(data.date)} jam ${timeRange(data.start_min, data.end_min)} (${data.package_name}), atas nama ${data.customer_name}.`
   return (
     <div className="pop text-center sm:text-left">
-      <div className="mx-auto grid h-14 w-14 place-items-center rounded-full border-2 border-ink bg-mint text-ink shadow-sticker-sm sm:mx-0">
+      <div className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-ink-200 bg-mint-100 text-ink shadow-sticker-sm sm:mx-0">
         <IconCheck size={28} strokeWidth={3} />
       </div>
-      <h3 className="mt-5 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Booking berhasil!</h3>
+      <h3 className="mt-5 font-display text-3xl font-bold tracking-tight sm:text-4xl">Booking berhasil!</h3>
       <p className="mt-2 text-ink-700">Tunjukkan kode ini ke kasir saat datang. Screenshot saja biar aman.</p>
-      <div className="mt-6 inline-block rounded-2xl border-2 border-dashed border-ink px-6 py-4">
+      <div className="mt-6 inline-block rounded-2xl border border-dashed border-ink-200 px-6 py-4">
         <p className="text-xs font-bold text-ink-500">Kode booking</p>
-        <p className="font-display text-5xl font-extrabold tracking-[0.12em]" data-testid="booking-code">{data.code}</p>
+        <p className="font-display text-5xl font-bold tracking-[0.12em]" data-testid="booking-code">{data.code}</p>
       </div>
       <p className="mt-5 font-bold">{dateLong(data.date)} · {timeRange(data.start_min, data.end_min)}</p>
       <p className="text-ink-700">{data.package_name} · {data.pax} orang · {rupiah(data.price)}, bayar di tempat</p>

@@ -15,7 +15,7 @@ export function BrandLink({ name, href = '/' }: { name: string; href?: string })
   return (
     <Link href={href} className="flex items-center gap-2.5">
       <LogoMark />
-      <span className="font-display text-xl font-extrabold tracking-tight">{name}</span>
+      <span className="font-display text-xl font-bold tracking-tight">{name}</span>
     </Link>
   )
 }

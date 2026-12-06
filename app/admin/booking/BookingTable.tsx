@@ -47,7 +47,7 @@ export default function BookingTable() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl font-extrabold tracking-tight">Booking</h1>
+      <h1 className="font-display text-4xl font-bold tracking-tight">Booking</h1>
       <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_1fr_1.4fr_1fr]">
         <div><label className="label" htmlFor="f">Dari</label><input id="f" type="date" className="field" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
         <div><label className="label" htmlFor="t">Sampai</label><input id="t" type="date" className="field" value={to} onChange={(e) => setTo(e.target.value)} /></div>
@@ -62,9 +62,9 @@ export default function BookingTable() {
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{error}</p>}
 
-      <div className="mt-6 overflow-x-auto rounded-chunk border-2 border-ink bg-white">
+      <div className="mt-6 overflow-x-auto rounded-chunk border border-ink-200 bg-white">
         <table className="w-full min-w-[820px] text-left text-sm">
-          <thead className="border-b-2 border-ink bg-ink-100 text-xs font-extrabold">
+          <thead className="border-b border-ink-200 bg-ink-100 text-xs font-bold">
             <tr><th className="p-3">Jadwal</th><th className="p-3">Pelanggan</th><th className="p-3">Paket</th><th className="p-3">Status</th><th className="p-3 text-right">Total</th><th className="p-3">Bayar</th><th className="p-3" /></tr>
           </thead>
           <tbody className="divide-y divide-ink-100">

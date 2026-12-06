@@ -52,10 +52,10 @@ export default function Dashboard() {
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-4xl font-extrabold tracking-tight">Ringkasan</h1>
+        <h1 className="font-display text-4xl font-bold tracking-tight">Ringkasan</h1>
         <div className="flex flex-wrap gap-2">
           {RANGES.map((r) => (
-            <button key={r.id} onClick={() => setRange(r.id)} aria-pressed={range === r.id} className={`rounded-full border-2 px-4 py-2 text-sm font-extrabold ${range === r.id ? 'border-ink bg-lemon' : 'border-ink-200 bg-white'}`}>{r.label}</button>
+            <button key={r.id} onClick={() => setRange(r.id)} aria-pressed={range === r.id} className={`rounded-full border px-4 py-2 text-sm font-bold ${range === r.id ? 'border-grape bg-grape-100 text-grape-600' : 'border-ink-200 bg-white'}`}>{r.label}</button>
           ))}
           <button className="btn-soft !py-2" onClick={exportCsv} disabled={!rep}>Unduh CSV</button>
         </div>
@@ -72,8 +72,8 @@ export default function Dashboard() {
           </div>
           {rep.unpaid_done > 0 && <p className="mt-4 rounded-xl bg-tangerine-100 p-3 text-sm font-bold">{rep.unpaid_done} sesi sudah selesai tetapi belum tercatat bayar. Cek di menu Booking.</p>}
 
-          <section className="mt-8 rounded-chunk border-2 border-ink bg-white p-5">
-            <h2 className="font-display text-xl font-extrabold">Pemasukan per hari</h2>
+          <section className="mt-8 rounded-chunk border border-ink-200 bg-white p-5">
+            <h2 className="font-display text-xl font-bold">Pemasukan per hari</h2>
             <div className="mt-4 flex h-44 items-end gap-1 overflow-x-auto" role="img" aria-label="Grafik pemasukan per hari">
               {rep.days.map((d) => (
                 <div key={d.date} className="group flex min-w-[22px] flex-1 flex-col items-center justify-end gap-1" title={`${dateShort(d.date)}: ${rupiah(d.revenue)}`}>
@@ -85,16 +85,16 @@ export default function Dashboard() {
           </section>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <section className="rounded-chunk border-2 border-ink bg-white p-5">
-              <h2 className="font-display text-xl font-extrabold">Metode pembayaran</h2>
+            <section className="rounded-chunk border border-ink-200 bg-white p-5">
+              <h2 className="font-display text-xl font-bold">Metode pembayaran</h2>
               <ul className="mt-3 divide-y divide-ink-100">
                 {(Object.keys(METHOD) as PayMethod[]).map((m) => (
                   <li key={m} className="flex justify-between py-2.5"><span className="font-semibold">{METHOD[m]}</span><span className="font-bold">{rupiah(rep.by_method[m])}</span></li>
                 ))}
               </ul>
             </section>
-            <section className="rounded-chunk border-2 border-ink bg-white p-5">
-              <h2 className="font-display text-xl font-extrabold">Paket terlaris</h2>
+            <section className="rounded-chunk border border-ink-200 bg-white p-5">
+              <h2 className="font-display text-xl font-bold">Paket terlaris</h2>
               {rep.top_packages.length === 0 ? <p className="mt-3 text-ink-500">Belum ada transaksi di rentang ini.</p> : (
                 <ul className="mt-3 divide-y divide-ink-100">
                   {rep.top_packages.map((p) => (
@@ -112,9 +112,9 @@ export default function Dashboard() {
 
 function Card({ label, value, sub, tint }: { label: string; value: string; sub: string; tint: string }) {
   return (
-    <div className={`rounded-chunk border-2 border-ink p-5 ${tint}`}>
+    <div className={`rounded-chunk border border-ink-200 p-5 ${tint}`}>
       <p className="text-sm font-bold text-ink-700">{label}</p>
-      <p className="mt-1 font-display text-3xl font-extrabold">{value}</p>
+      <p className="mt-1 font-display text-3xl font-bold">{value}</p>
       <p className="mt-1 text-xs font-semibold text-ink-700">{sub}</p>
     </div>
   )

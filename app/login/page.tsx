@@ -17,11 +17,11 @@ export default async function LoginPage() {
         <div className="mb-6 flex items-center gap-3">
           <LogoMark size={44} />
           <div>
-            <p className="font-display text-2xl font-extrabold leading-none">{settings.brand_name}</p>
+            <p className="font-display text-2xl font-bold leading-none">{settings.brand_name}</p>
             <p className="mt-1 text-sm font-semibold text-ink-500">Masuk untuk kasir dan admin</p>
           </div>
         </div>
-        <div className="rounded-chunk border-2 border-ink bg-white p-6 shadow-sticker">
+        <div className="rounded-chunk border border-ink-200 bg-white p-6 shadow-sticker">
           <LoginForm />
         </div>
         <Link href="/" className="mt-6 inline-block text-sm font-bold text-ink-500 hover:text-ink">Kembali ke halaman booking</Link>

@@ -13,11 +13,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const settings = await (await getStore()).getSettings()
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="border-b-2 border-ink bg-white lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r-2">
+      <aside className="border-b border-ink-200 bg-white lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
         <div className="flex items-center gap-3 px-5 py-4 lg:py-6">
           <LogoMark size={36} />
           <div className="leading-tight">
-            <p className="font-display text-lg font-extrabold">{settings.brand_name}</p>
+            <p className="font-display text-lg font-bold">{settings.brand_name}</p>
             <p className="text-xs font-semibold text-ink-500">Admin · {s.name}</p>
           </div>
         </div>

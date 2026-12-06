@@ -18,12 +18,12 @@ export default function AdminNav() {
       {ITEMS.map((i) => {
         const active = i.href === '/admin' ? path === '/admin' : path.startsWith(i.href)
         return (
-          <Link key={i.href} href={i.href} aria-current={active ? 'page' : undefined} className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-extrabold lg:rounded-xl ${active ? 'bg-ink text-white' : 'hover:bg-ink-100'}`}>
+          <Link key={i.href} href={i.href} aria-current={active ? 'page' : undefined} className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-bold lg:rounded-xl ${active ? 'bg-ink text-white' : 'hover:bg-ink-100'}`}>
             {i.label}
           </Link>
         )
       })}
-      <Link href="/kasir" className="shrink-0 rounded-full px-4 py-2.5 text-sm font-extrabold hover:bg-ink-100 lg:hidden">Kasir</Link>
+      <Link href="/kasir" className="shrink-0 rounded-full px-4 py-2.5 text-sm font-bold hover:bg-ink-100 lg:hidden">Kasir</Link>
     </nav>
   )
 }

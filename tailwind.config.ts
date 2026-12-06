@@ -18,10 +18,10 @@ export default {
         display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         sans: ['var(--font-body)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
-      borderRadius: { chunk: '22px' },
+      borderRadius: { chunk: '18px' },
       boxShadow: {
-        sticker: '4px 4px 0 0 #16123A',
-        'sticker-sm': '3px 3px 0 0 #16123A',
+        sticker: '0 1px 2px rgba(22,18,58,.08), 0 12px 28px -14px rgba(22,18,58,.28)',
+        'sticker-sm': '0 1px 2px rgba(22,18,58,.08), 0 6px 14px -8px rgba(22,18,58,.25)',
         soft: '0 1px 2px rgba(22,18,58,.06), 0 8px 24px -12px rgba(22,18,58,.18)',
       },
     },

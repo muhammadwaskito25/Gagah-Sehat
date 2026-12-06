@@ -24,15 +24,15 @@ export default function PaketManager() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-4xl font-extrabold tracking-tight">Paket & ruangan</h1>
+        <h1 className="font-display text-4xl font-bold tracking-tight">Paket & ruangan</h1>
         <button className="btn-primary" onClick={() => setEdit({ name: '', duration_mins: 60, price: 0, description: '', is_active: true, online_bookable: true })}>Paket baru</button>
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{error}</p>}
 
-      <h2 className="mt-8 font-display text-2xl font-extrabold">Paket sewa</h2>
+      <h2 className="mt-8 font-display text-2xl font-bold">Paket sewa</h2>
       <ul className="mt-3 space-y-3">
         {pkgs?.map((p) => (
-          <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-ink-200 bg-white p-4">
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-200 bg-white p-4">
             <div>
               <p className="font-bold">{p.name} <span className="font-semibold text-ink-500">· {durationLabel(p.duration_mins)}</span></p>
               <p className="text-sm text-ink-700">{rupiah(p.price)}{p.description ? ` · ${p.description}` : ''}</p>
@@ -45,10 +45,10 @@ export default function PaketManager() {
             <button className="btn-soft" onClick={() => setEdit(p)}>Ubah</button>
           </li>
         ))}
-        {pkgs?.length === 0 && <li className="rounded-2xl border-2 border-dashed border-ink-300 p-6 text-ink-700">Belum ada paket. Buat satu agar pelanggan bisa booking.</li>}
+        {pkgs?.length === 0 && <li className="rounded-2xl border border-dashed border-ink-300 p-6 text-ink-700">Belum ada paket. Buat satu agar pelanggan bisa booking.</li>}
       </ul>
 
-      <h2 className="mt-10 font-display text-2xl font-extrabold">Ruangan</h2>
+      <h2 className="mt-10 font-display text-2xl font-bold">Ruangan</h2>
       <div className="mt-3 space-y-3">{rooms?.map((r) => <RoomCard key={r.id} room={r} onSaved={load} />)}</div>
 
       {edit && <PkgModal draft={edit} onClose={() => setEdit(null)} onSaved={async () => { setEdit(null); await load() }} />}
@@ -87,7 +87,7 @@ function RoomCard({ room, onSaved }: { room: Room; onSaved: () => Promise<void> 
   const [msg, setMsg] = useState('')
   const [pending, start] = useTransition()
   return (
-    <form className="rounded-chunk border-2 border-ink bg-white p-5" onSubmit={(e) => {
+    <form className="rounded-chunk border border-ink-200 bg-white p-5" onSubmit={(e) => {
       e.preventDefault()
       start(async () => {
         const res = await saveRoomAction({ ...r, features: feat.split('\n').map((s) => s.trim()).filter(Boolean) })

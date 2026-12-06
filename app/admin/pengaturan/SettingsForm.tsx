@@ -38,7 +38,7 @@ export default function SettingsForm() {
         })
       }}
     >
-      <h1 className="font-display text-4xl font-extrabold tracking-tight">Pengaturan</h1>
+      <h1 className="font-display text-4xl font-bold tracking-tight">Pengaturan</h1>
 
       <Section title="Tentang tempat">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -57,7 +57,7 @@ export default function SettingsForm() {
             const h = s.hours[String(i)]
             const upd = (patch: Partial<typeof h>) => set('hours', { ...s.hours, [String(i)]: { ...h, ...patch } })
             return (
-              <div key={i} className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-ink-200 p-3">
+              <div key={i} className="flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 p-3">
                 <label className="flex w-32 items-center gap-2 font-bold"><input type="checkbox" className="h-5 w-5 accent-grape" checked={h.open} onChange={(e) => upd({ open: e.target.checked })} />{DAY_NAMES[i]}</label>
                 {h.open ? (
                   <>
@@ -93,8 +93,8 @@ export default function SettingsForm() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-chunk border-2 border-ink bg-white p-5 sm:p-6">
-      <h2 className="mb-4 font-display text-xl font-extrabold">{title}</h2>
+    <section className="rounded-chunk border border-ink-200 bg-white p-5 sm:p-6">
+      <h2 className="mb-4 font-display text-xl font-bold">{title}</h2>
       {children}
     </section>
   )

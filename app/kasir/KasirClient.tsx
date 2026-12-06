@@ -17,7 +17,7 @@ const POLL_MS = 15_000
 
 const STATUS_UI: Record<BookingStatus, { label: string; cls: string }> = {
   booked: { label: 'Terjadwal', cls: 'bg-grape-100 text-grape-600' },
-  playing: { label: 'Sedang main', cls: 'bg-lemon text-ink' },
+  playing: { label: 'Sedang main', cls: 'bg-lemon-100 text-ink' },
   done: { label: 'Selesai', cls: 'bg-mint-100 text-ink' },
   cancelled: { label: 'Batal', cls: 'bg-danger-100 text-danger' },
   no_show: { label: 'Tidak datang', cls: 'bg-ink-100 text-ink-700' },
@@ -139,12 +139,12 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
 
   return (
     <div className="kasir min-h-screen pb-24">
-      <header className="sticky top-0 z-30 border-b-2 border-ink bg-white">
+      <header className="sticky top-0 z-30 border-b border-ink-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <LogoMark size={34} />
             <div className="leading-tight">
-              <p className="font-display text-lg font-extrabold">{data.settings.brand_name}</p>
+              <p className="font-display text-lg font-bold">{data.settings.brand_name}</p>
               <p className="text-xs font-semibold text-ink-500">Kasir · {staffName}</p>
             </div>
           </div>
@@ -160,9 +160,9 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
 
       <main className="mx-auto max-w-6xl px-4 pt-5">
         {fresh.length > 0 && (
-          <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border-2 border-ink bg-tangerine-100 p-4">
+          <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-2xl border border-ink-200 bg-tangerine-100 p-4">
             <div>
-              <p className="font-display text-lg font-extrabold">{fresh.length} booking online baru</p>
+              <p className="font-display text-lg font-bold">{fresh.length} booking online baru</p>
               <p className="text-sm font-semibold text-ink-700">{fresh.slice(0, 3).map((b) => `${b.customer_name} (${dateShort(b.date)} ${minToHHMM(b.start_min)})`).join(', ')}{fresh.length > 3 ? ', …' : ''}</p>
             </div>
             <button className="btn-ink !px-4 !py-2" onClick={() => setFresh([])}>Oke</button>
@@ -177,9 +177,9 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex rounded-full border-2 border-ink bg-white p-1" role="tablist">
+          <div className="flex rounded-full border border-ink-200 bg-white p-1" role="tablist">
             {(['jadwal', 'mendatang'] as const).map((t) => (
-              <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-full px-5 py-2 text-sm font-extrabold ${tab === t ? 'bg-ink text-white' : ''}`}>
+              <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-full px-5 py-2 text-sm font-bold ${tab === t ? 'bg-ink text-white' : ''}`}>
                 {t === 'jadwal' ? 'Jadwal' : `Mendatang (${data.upcoming.length})`}
               </button>
             ))}
@@ -192,7 +192,7 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
             <div className="mt-5 flex items-center gap-2">
               <button className="btn-soft !px-4" onClick={() => setDate(addDays(viewDate, -1))} aria-label="Hari sebelumnya">‹</button>
               <div className="min-w-0 flex-1 text-center">
-                <p className="font-display text-xl font-extrabold">{isToday ? 'Hari ini' : dateShort(viewDate)}</p>
+                <p className="font-display text-xl font-bold">{isToday ? 'Hari ini' : dateShort(viewDate)}</p>
                 <p className="text-xs font-semibold text-ink-500">{dateLong(viewDate)} · {isToday ? `sekarang ${minToHHMM(nowMin)}` : ''}</p>
               </div>
               <button className="btn-soft !px-4" onClick={() => setDate(addDays(viewDate, 1))} aria-label="Hari berikutnya">›</button>
@@ -200,7 +200,7 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
             </div>
 
             <ul className="mt-5 space-y-3">
-              {list.length === 0 && <li className="rounded-chunk border-2 border-dashed border-ink-300 p-8 text-center text-ink-700">Belum ada booking di tanggal ini. Pelanggan datang tanpa booking? Pakai tombol Walk-in.</li>}
+              {list.length === 0 && <li className="rounded-chunk border border-dashed border-ink-300 p-8 text-center text-ink-700">Belum ada booking di tanggal ini. Pelanggan datang tanpa booking? Pakai tombol Walk-in.</li>}
               {list.map((b) => (
                 <BookingCard key={b.id} b={b} nowMin={isToday ? nowMin : null} disabled={pending} isAdmin={isAdmin}
                   onStatus={setStatus}
@@ -213,9 +213,9 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
           </>
         ) : (
           <ul className="mt-5 space-y-3">
-            {data.upcoming.length === 0 && <li className="rounded-chunk border-2 border-dashed border-ink-300 p-8 text-center text-ink-700">Belum ada booking untuk hari-hari ke depan.</li>}
+            {data.upcoming.length === 0 && <li className="rounded-chunk border border-dashed border-ink-300 p-8 text-center text-ink-700">Belum ada booking untuk hari-hari ke depan.</li>}
             {data.upcoming.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-ink-200 bg-white p-4">
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-200 bg-white p-4">
                 <div>
                   <p className="font-bold">{dateShort(b.date)} · {timeRange(b.start_min, b.end_min)}</p>
                   <p className="text-sm text-ink-700">{b.customer_name} · {b.package_name} · {b.pax} orang · <span className="font-mono">{b.code}</span></p>
@@ -235,7 +235,7 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
       {modal?.kind === 'extend' && <ExtendModal b={modal.b} onClose={() => setModal(null)} onDone={async () => { setModal(null); setToast('Waktu ditambah'); await load(date) }} />}
       {modal?.kind === 'notes' && <NotesModal b={modal.b} onClose={() => setModal(null)} onDone={async () => { setModal(null); await load(date) }} />}
 
-      {toast && <div role="status" className="pop fixed inset-x-0 bottom-6 z-[60] mx-auto w-fit max-w-[90vw] rounded-full border-2 border-ink bg-ink px-5 py-3 text-sm font-bold text-white shadow-sticker">{toast}</div>}
+      {toast && <div role="status" className="pop fixed inset-x-0 bottom-6 z-[60] mx-auto w-fit max-w-[90vw] rounded-full border border-ink-200 bg-ink px-5 py-3 text-sm font-bold text-white shadow-sticker">{toast}</div>}
       {error && <div role="alert" className="fixed inset-x-0 bottom-20 z-[60] mx-auto w-fit max-w-[90vw] rounded-full bg-danger px-5 py-2 text-sm font-bold text-white">{error}</div>}
     </div>
   )
@@ -243,9 +243,9 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
 
 function Stat({ label, value, tint }: { label: string; value: string; tint: string }) {
   return (
-    <div className={`rounded-2xl border-2 border-ink p-4 ${tint}`}>
+    <div className={`rounded-2xl border border-ink-200 p-4 ${tint}`}>
       <p className="text-xs font-bold text-ink-700">{label}</p>
-      <p className="mt-1 font-display text-2xl font-extrabold">{value}</p>
+      <p className="mt-1 font-display text-2xl font-bold">{value}</p>
     </div>
   )
 }
@@ -262,11 +262,11 @@ function BookingCard({ b, nowMin, disabled, isAdmin, onStatus, onPay, onExtend, 
   const over = remaining !== null && remaining < 0
   const dead = b.status === 'cancelled' || b.status === 'no_show'
   return (
-    <li className={`rounded-2xl border-2 bg-white p-4 sm:p-5 ${b.status === 'playing' ? 'border-ink shadow-sticker-sm' : 'border-ink-200'} ${dead ? 'opacity-60' : ''}`}>
+    <li className={`rounded-2xl border bg-white p-4 sm:p-5 ${b.status === 'playing' ? 'border-ink-200 shadow-sticker-sm' : 'border-ink-200'} ${dead ? 'opacity-60' : ''}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-display text-2xl font-extrabold">{timeRange(b.start_min, b.end_min)}</span>
+            <span className="font-display text-2xl font-bold">{timeRange(b.start_min, b.end_min)}</span>
             <span className={`chip ${st.cls}`}>{st.label}</span>
             {b.source === 'online' ? <span className="chip bg-tangerine-100 text-ink">Online</span> : <span className="chip bg-ink-100 text-ink-700">Walk-in</span>}
             {b.paid ? <span className="chip bg-mint text-ink">Lunas · {b.pay_method ? PAY_LABEL[b.pay_method] : ''}</span> : !dead && <span className="chip bg-bubblegum-100 text-ink">Belum bayar</span>}
@@ -277,11 +277,11 @@ function BookingCard({ b, nowMin, disabled, isAdmin, onStatus, onPay, onExtend, 
           {b.notes && <p className="mt-1 rounded-lg bg-lemon-100 px-3 py-1.5 text-sm font-semibold">{b.notes}</p>}
         </div>
         <div className="text-right">
-          <p className="font-display text-2xl font-extrabold">{rupiah(total)}</p>
+          <p className="font-display text-2xl font-bold">{rupiah(total)}</p>
           {b.discount > 0 && <p className="text-xs font-semibold text-ink-500">diskon {rupiah(b.discount)}</p>}
           {b.extra_mins > 0 && <p className="text-xs font-semibold text-ink-500">+{b.extra_mins} mnt ({rupiah(b.extra_price)})</p>}
           {remaining !== null && (
-            <p className={`mt-1 inline-flex items-center gap-1 text-sm font-extrabold ${over ? 'text-danger' : remaining <= 10 ? 'text-tangerine' : 'text-grape'}`}>
+            <p className={`mt-1 inline-flex items-center gap-1 text-sm font-bold ${over ? 'text-danger' : remaining <= 10 ? 'text-tangerine' : 'text-grape'}`}>
               <IconClock size={14} /> {over ? `Lewat ${-remaining} mnt` : `Sisa ${remaining} mnt`}
             </p>
           )}
@@ -292,7 +292,7 @@ function BookingCard({ b, nowMin, disabled, isAdmin, onStatus, onPay, onExtend, 
         {b.status === 'booked' && <button className="btn-primary !py-2.5" disabled={disabled} onClick={() => onStatus(b, 'playing', 'Sesi dimulai')}>Mulai main</button>}
         {b.status === 'playing' && <button className="btn-primary !py-2.5" disabled={disabled} onClick={() => onStatus(b, 'done', 'Sesi selesai', over || (remaining ?? 0) <= 0 ? undefined : 'Waktu belum habis. Tetap selesaikan sekarang?')}>Selesai</button>}
         {(b.status === 'booked' || b.status === 'playing') && !b.paid && <button className="btn-soft !py-2.5" disabled={disabled} onClick={onExtend}>+ Waktu</button>}
-        {!dead && !b.paid && <button className="btn bg-mint !py-2.5 border-2 border-ink" disabled={disabled} onClick={onPay}>Bayar</button>}
+        {!dead && !b.paid && <button className="btn bg-mint !py-2.5 border border-ink-200" disabled={disabled} onClick={onPay}>Bayar</button>}
         {b.paid && isAdmin && <button className="btn-ghost !py-2.5" disabled={disabled} onClick={onUnpay}>Batalkan bayar</button>}
         {b.status === 'booked' && <button className="btn-ghost !py-2.5" disabled={disabled} onClick={() => onStatus(b, 'no_show', 'Ditandai tidak datang', `Tandai ${b.customer_name} tidak datang?`)}>Tidak datang</button>}
         {(b.status === 'booked' || b.status === 'playing') && <button className="btn-ghost !py-2.5 text-danger" disabled={disabled} onClick={() => onStatus(b, 'cancelled', 'Booking dibatalkan', `Batalkan booking ${b.customer_name}?`)}>Batal</button>}
@@ -329,8 +329,8 @@ function WalkinModal({ data, onClose, onDone }: { data: KasirData; onClose: () =
           <span className="label">Paket</span>
           <div className="grid grid-cols-3 gap-2">
             {data.packages.map((p) => (
-              <button type="button" key={p.id} onClick={() => setPkgId(p.id)} aria-pressed={p.id === pkgId} className={`rounded-xl border-2 p-2.5 text-left ${p.id === pkgId ? 'border-ink bg-grape text-white' : 'border-ink-200'}`}>
-                <span className="block text-sm font-extrabold">{p.name}</span>
+              <button type="button" key={p.id} onClick={() => setPkgId(p.id)} aria-pressed={p.id === pkgId} className={`rounded-xl border p-2.5 text-left ${p.id === pkgId ? 'border-grape bg-grape text-white' : 'border-ink-200'}`}>
+                <span className="block text-sm font-bold">{p.name}</span>
                 <span className="block text-xs">{rupiah(p.price)}</span>
               </button>
             ))}
@@ -339,8 +339,8 @@ function WalkinModal({ data, onClose, onDone }: { data: KasirData; onClose: () =
         <div>
           <span className="label">Mulai</span>
           <div className="flex gap-2">
-            <button type="button" className={`btn flex-1 border-2 ${now ? 'border-ink bg-lemon' : 'border-ink-200'}`} onClick={() => setNow(true)}>Sekarang</button>
-            <button type="button" className={`btn flex-1 border-2 ${!now ? 'border-ink bg-lemon' : 'border-ink-200'}`} onClick={() => setNow(false)}>Atur jam</button>
+            <button type="button" className={`btn flex-1 border ${now ? 'border-grape bg-grape-100 text-grape-600' : 'border-ink-200'}`} onClick={() => setNow(true)}>Sekarang</button>
+            <button type="button" className={`btn flex-1 border ${!now ? 'border-grape bg-grape-100 text-grape-600' : 'border-ink-200'}`} onClick={() => setNow(false)}>Atur jam</button>
           </div>
           {!now && <input type="time" step={300} className="field mt-2" value={time} onChange={(e) => setTime(e.target.value)} required />}
         </div>
@@ -352,7 +352,7 @@ function WalkinModal({ data, onClose, onDone }: { data: KasirData; onClose: () =
           <span className="label">Jumlah orang</span>
           <div className="flex items-center gap-3">
             <button type="button" className="btn-soft !px-4" onClick={() => setPax((p) => Math.max(1, p - 1))}>−</button>
-            <span className="min-w-8 text-center font-display text-2xl font-extrabold">{pax}</span>
+            <span className="min-w-8 text-center font-display text-2xl font-bold">{pax}</span>
             <button type="button" className="btn-soft !px-4" onClick={() => setPax((p) => Math.min(data.room?.capacity ?? 10, p + 1))}>+</button>
           </div>
         </div>
@@ -380,7 +380,7 @@ function PayModal({ b, onClose, onDone }: { b: Booking; onClose: () => void; onD
         <span className="label">Metode</span>
         <div className="grid grid-cols-4 gap-2">
           {(Object.keys(PAY_LABEL) as PayMethod[]).map((m) => (
-            <button type="button" key={m} onClick={() => setMethod(m)} aria-pressed={m === method} className={`rounded-xl border-2 py-3 text-sm font-extrabold ${m === method ? 'border-ink bg-lemon' : 'border-ink-200'}`}>{PAY_LABEL[m]}</button>
+            <button type="button" key={m} onClick={() => setMethod(m)} aria-pressed={m === method} className={`rounded-xl border py-3 text-sm font-bold ${m === method ? 'border-grape bg-grape-100 text-grape-600' : 'border-ink-200'}`}>{PAY_LABEL[m]}</button>
           ))}
         </div>
       </div>
@@ -390,13 +390,13 @@ function PayModal({ b, onClose, onDone }: { b: Booking; onClose: () => void; onD
       </div>
       <div className="mt-5 rounded-2xl bg-ink p-4 text-white">
         <p className="text-sm font-semibold text-white/70">Total bayar</p>
-        <p className="font-display text-4xl font-extrabold">{rupiah(total)}</p>
+        <p className="font-display text-4xl font-bold">{rupiah(total)}</p>
       </div>
       {method === 'cash' && (
         <div className="mt-4">
           <label className="label" htmlFor="rec">Uang diterima (opsional)</label>
           <input id="rec" className="field" inputMode="numeric" value={received} onChange={(e) => setReceived(e.target.value.replace(/[^0-9]/g, ''))} />
-          {rec >= total && rec > 0 && <p className="mt-2 font-display text-xl font-extrabold text-grape">Kembalian {rupiah(rec - total)}</p>}
+          {rec >= total && rec > 0 && <p className="mt-2 font-display text-xl font-bold text-grape">Kembalian {rupiah(rec - total)}</p>}
         </div>
       )}
       {err && <p role="alert" className="mt-4 rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{err}</p>}
@@ -419,12 +419,12 @@ function ExtendModal({ b, onClose, onDone }: { b: Booking; onClose: () => void; 
       <p className="text-ink-700">Berakhir pukul <b>{minToHHMM(b.end_min)}</b>. Biaya tambahan mengikuti tarif paket.</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         {[15, 30, 60, 120].map((m) => (
-          <button key={m} disabled={pending} className="rounded-2xl border-2 border-ink p-4 text-left hover:bg-lemon-100 disabled:opacity-50" onClick={() => start(async () => {
+          <button key={m} disabled={pending} className="rounded-2xl border border-ink-200 p-4 text-left hover:bg-lemon-100 disabled:opacity-50" onClick={() => start(async () => {
             const r = await extendBookingAction(b.id, m)
             if (r.ok) await onDone()
             else setErr(r.error)
           })}>
-            <span className="block font-display text-xl font-extrabold">+{m} menit</span>
+            <span className="block font-display text-xl font-bold">+{m} menit</span>
             <span className="text-sm text-ink-700">≈ {rupiah(Math.round((perMin * m) / 500) * 500)}</span>
           </button>
         ))}

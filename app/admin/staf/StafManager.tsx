@@ -20,13 +20,13 @@ export default function StafManager() {
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-4xl font-extrabold tracking-tight">Staf</h1>
+        <h1 className="font-display text-4xl font-bold tracking-tight">Staf</h1>
         <button className="btn-primary" onClick={() => setDraft({ username: '', name: '', role: 'cashier', password: '', is_active: true })}>Tambah staf</button>
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{error}</p>}
       <ul className="mt-6 space-y-3">
         {list?.map((s) => (
-          <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-ink-200 bg-white p-4">
+          <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-200 bg-white p-4">
             <div>
               <p className="font-bold">{s.name} <span className="font-mono text-sm font-semibold text-ink-500">@{s.username}</span></p>
               <div className="mt-1 flex gap-1.5"><span className={`chip ${s.role === 'admin' ? 'bg-grape-100 text-grape-600' : 'bg-lemon-100'}`}>{ROLE[s.role]}</span>{!s.is_active && <span className="chip bg-ink-100">Nonaktif</span>}</div>

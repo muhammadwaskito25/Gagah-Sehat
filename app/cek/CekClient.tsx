@@ -8,7 +8,7 @@ import type { BookingStatus } from '@/lib/types'
 
 const STATUS: Record<BookingStatus, { label: string; cls: string }> = {
   booked: { label: 'Terjadwal', cls: 'bg-mint-100' },
-  playing: { label: 'Sedang main', cls: 'bg-lemon' },
+  playing: { label: 'Sedang main', cls: 'bg-lemon-100' },
   done: { label: 'Selesai', cls: 'bg-ink-100' },
   cancelled: { label: 'Dibatalkan', cls: 'bg-danger-100' },
   no_show: { label: 'Tidak datang', cls: 'bg-ink-100' },
@@ -58,21 +58,21 @@ export default function CekClient({ whatsapp }: { whatsapp: string }) {
       {error && <p role="alert" className="mt-5 rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{error}</p>}
 
       {list && list.length === 0 && (
-        <p className="mt-8 rounded-chunk border-2 border-dashed border-ink-300 p-6 text-ink-700">Belum ada booking mendatang untuk nomor ini. Cek lagi angkanya, atau buat booking baru dari beranda.</p>
+        <p className="mt-8 rounded-chunk border border-dashed border-ink-300 p-6 text-ink-700">Belum ada booking mendatang untuk nomor ini. Cek lagi angkanya, atau buat booking baru dari beranda.</p>
       )}
 
       <ul className="mt-8 space-y-4">
         {list?.map((b) => {
           const st = STATUS[b.status]
           return (
-            <li key={b.code} className="rounded-chunk border-2 border-ink bg-white p-5 shadow-sticker-sm">
+            <li key={b.code} className="rounded-chunk border border-ink-200 bg-white p-5 shadow-sticker-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-display text-3xl font-extrabold tracking-[0.1em]">{b.code}</p>
+                  <p className="font-display text-3xl font-bold tracking-[0.1em]">{b.code}</p>
                   <p className="mt-1 font-bold">{dateLong(b.date)}</p>
                   <p className="text-ink-700">{timeRange(b.start_min, b.end_min)} · {b.package_name} ({durationLabel(b.end_min - b.start_min)}) · {rupiah(b.price)}</p>
                 </div>
-                <span className={`rounded-full border-2 border-ink px-3 py-1 text-xs font-extrabold ${st.cls}`}>{st.label}</span>
+                <span className={`rounded-full border border-ink-200 px-3 py-1 text-xs font-bold ${st.cls}`}>{st.label}</span>
               </div>
               {b.status === 'booked' && (
                 <div className="mt-4 flex flex-wrap gap-2">
