@@ -1,29 +1,43 @@
 import { computeSlots, nowIn, type Occupied, type Slot } from '../slots'
 import { ACTIVE_STATUSES, type Booking, type Pkg, type Room, type Settings } from '../types'
+import { cheapestOf, displayPhotos, packagesForRoom } from '../rooms'
 import { getStore, type Store } from './store'
+
+export interface PublicRoom extends Room {
+  photos: string[]
+  /** Paket termurah yang berlaku di ruangan ini (untuk label harga di foto). */
+  from_price: number
+  from_mins: number
+}
 
 export interface PublicInfo {
   settings: Settings
-  room: Room | null
+  /** Ruangan aktif yang punya minimal satu paket online. */
+  rooms: PublicRoom[]
+  /** Semua paket yang bisa dipesan online (sebagian bisa khusus satu ruangan). */
   packages: Pkg[]
   today: string
 }
 
-/** Ruangan aktif pertama (saat ini hanya satu private space; struktur sudah siap multi-ruangan). */
-export async function primaryRoom(store: Store): Promise<Room | null> {
-  const rooms = await store.listRooms()
-  return rooms.find((r) => r.is_active) ?? null
+/** Ruangan yang dipilih: sesuai id kalau ada, kalau tidak ruangan aktif pertama. */
+export const pickRoom = <T extends Room>(rooms: T[], roomId?: string | null): T | undefined => (roomId ? rooms.find((r) => r.id === roomId) : rooms[0])
+
+export async function activeRooms(store: Store): Promise<Room[]> {
+  return (await store.listRooms()).filter((r) => r.is_active)
 }
 
 export async function getPublicInfo(): Promise<PublicInfo> {
   const store = await getStore()
-  const [settings, room, packages] = await Promise.all([store.getSettings(), primaryRoom(store), store.listPackages()])
-  return {
-    settings,
-    room,
-    packages: packages.filter((p) => p.is_active && p.online_bookable),
-    today: nowIn(settings.timezone).date,
+  const [settings, all, allPackages] = await Promise.all([store.getSettings(), store.listRooms(), store.listPackages()])
+  const packages = allPackages.filter((p) => p.is_active && p.online_bookable)
+  const rooms: PublicRoom[] = []
+  for (const r of all) {
+    if (!r.is_active) continue
+    const cheapest = cheapestOf(packagesForRoom(packages, r.id))
+    if (!cheapest) continue
+    rooms.push({ ...r, photos: displayPhotos(settings, r, all), from_price: cheapest.price, from_mins: cheapest.duration_mins })
   }
+  return { settings, rooms, packages, today: nowIn(settings.timezone).date }
 }
 
 export const occupiedOf = (bookings: Booking[], roomId: string): Occupied[] =>

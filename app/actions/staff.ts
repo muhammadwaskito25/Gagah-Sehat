@@ -3,7 +3,8 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { requireStaffAction } from '@/lib/server/auth'
-import { isDateString, primaryRoom } from '@/lib/server/booking'
+import { activeRooms, isDateString, pickRoom } from '@/lib/server/booking'
+import { packagesForRoom } from '@/lib/rooms'
 import { hashPasswordSync, verifyPasswordSync } from '@/lib/server/password'
 import { getStore } from '@/lib/server/store'
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, signSession } from '@/lib/session'
@@ -58,7 +59,7 @@ export async function logoutAction(): Promise<void> {
 export interface KasirData {
   now: Clock
   settings: Settings
-  room: Room | null
+  rooms: Room[]
   packages: Pkg[]
   bookings: Booking[]
   upcoming: Booking[] // 1–14 hari ke depan yang masih aktif
@@ -71,13 +72,13 @@ export async function kasirLoadAction(date?: string): Promise<Res<KasirData>> {
     const settings = await store.getSettings()
     const now = nowIn(settings.timezone)
     const d = date && isDateString(date) ? date : now.date
-    const [room, packages, bookings, upcoming] = await Promise.all([
-      primaryRoom(store),
+    const [rooms, packages, bookings, upcoming] = await Promise.all([
+      activeRooms(store),
       store.listPackages(),
       store.bookingsOnDate(d),
       store.bookingsBetween(addDays(now.date, 1), addDays(now.date, 14)),
     ])
-    return { now, settings, room, packages: packages.filter((p) => p.is_active), bookings, upcoming: upcoming.filter((b) => b.status === 'booked') }
+    return { now, settings, rooms, packages: packages.filter((p) => p.is_active), bookings, upcoming: upcoming.filter((b) => b.status === 'booked') }
   })
 }
 
@@ -103,6 +104,7 @@ export async function setBookingStatusAction(id: string, status: BookingStatus, 
 }
 
 export interface WalkinInput {
+  roomId?: string
   packageId: string
   startMin: number
   name: string
@@ -116,9 +118,9 @@ export async function createWalkinAction(input: WalkinInput): Promise<Res<Bookin
     await requireStaffAction()
     const store = await getStore()
     const settings = await store.getSettings()
-    const room = await primaryRoom(store)
+    const room = pickRoom(await activeRooms(store), input.roomId)
     if (!room) throw new UserError('Belum ada ruangan aktif.')
-    const pkg = (await store.listPackages()).find((p) => p.id === input.packageId && p.is_active)
+    const pkg = packagesForRoom(await store.listPackages(), room.id).find((p) => p.id === input.packageId && p.is_active)
     if (!pkg) throw new UserError('Paket tidak ditemukan.')
     const now = nowIn(settings.timezone)
 

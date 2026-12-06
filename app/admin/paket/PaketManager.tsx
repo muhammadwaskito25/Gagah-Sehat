@@ -1,17 +1,19 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import { deletePackageAction, listPackagesAdminAction, listRoomsAdminAction, savePackageAction, saveRoomAction } from '@/app/actions/admin'
+import { deletePackageAction, listPackagesAdminAction, listRoomsAdminAction, savePackageAction, saveRoomAction, type AdminRoom } from '@/app/actions/admin'
 import Modal from '@/components/ui/Modal'
 import { durationLabel, rupiah } from '@/lib/format'
-import type { Pkg, Room } from '@/lib/types'
+import type { Pkg } from '@/lib/types'
+import RoomPhotos from './RoomPhotos'
 
 type PkgDraft = Partial<Pkg> & { name: string }
 
 export default function PaketManager() {
   const [pkgs, setPkgs] = useState<Pkg[] | null>(null)
-  const [rooms, setRooms] = useState<Room[] | null>(null)
+  const [rooms, setRooms] = useState<AdminRoom[] | null>(null)
   const [edit, setEdit] = useState<PkgDraft | null>(null)
+  const [newRoom, setNewRoom] = useState(false)
   const [error, setError] = useState('')
 
   const load = async () => {
@@ -25,7 +27,10 @@ export default function PaketManager() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-4xl font-bold tracking-tight">Paket & ruangan</h1>
-        <button className="btn-primary" onClick={() => setEdit({ name: '', duration_mins: 60, price: 0, description: '', is_active: true, online_bookable: true })}>Paket baru</button>
+        <div className="flex gap-2">
+          <button className="btn-soft" onClick={() => setNewRoom(true)}>Ruangan baru</button>
+          <button className="btn-primary" onClick={() => setEdit({ name: '', duration_mins: 60, price: 0, description: '', is_active: true, online_bookable: true, room_id: null })}>Paket baru</button>
+        </div>
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{error}</p>}
 
@@ -40,6 +45,7 @@ export default function PaketManager() {
                 {!p.is_active && <span className="chip bg-ink-100">Nonaktif</span>}
                 {p.is_active && !p.online_bookable && <span className="chip bg-lemon-100">Hanya kasir</span>}
                 {p.is_active && p.online_bookable && <span className="chip bg-mint-100">Tampil di booking online</span>}
+                {(rooms?.length ?? 0) > 1 && <span className="chip bg-grape-100">{p.room_id ? rooms?.find((r) => r.id === p.room_id)?.name ?? 'Ruangan dihapus' : 'Semua ruangan'}</span>}
               </div>
             </div>
             <button className="btn-soft" onClick={() => setEdit(p)}>Ubah</button>
@@ -49,14 +55,17 @@ export default function PaketManager() {
       </ul>
 
       <h2 className="mt-10 font-display text-2xl font-bold">Ruangan</h2>
-      <div className="mt-3 space-y-3">{rooms?.map((r) => <RoomCard key={r.id} room={r} onSaved={load} />)}</div>
+      <div className="mt-3 space-y-3">
+        {newRoom && <RoomCard key="new" isFirst={false} onSaved={async () => { setNewRoom(false); await load() }} onCancel={() => setNewRoom(false)} room={{ id: '', name: '', description: '', features: [], capacity: 10, is_active: true, sort: 0, photos: [] }} />}
+        {rooms?.map((r, i) => <RoomCard key={r.id} room={r} isFirst={i === 0} onSaved={load} />)}
+      </div>
 
-      {edit && <PkgModal draft={edit} onClose={() => setEdit(null)} onSaved={async () => { setEdit(null); await load() }} />}
+      {edit && <PkgModal rooms={rooms ?? []} draft={edit} onClose={() => setEdit(null)} onSaved={async () => { setEdit(null); await load() }} />}
     </div>
   )
 }
 
-function PkgModal({ draft, onClose, onSaved }: { draft: PkgDraft; onClose: () => void; onSaved: () => Promise<void> }) {
+function PkgModal({ rooms, draft, onClose, onSaved }: { rooms: AdminRoom[]; draft: PkgDraft; onClose: () => void; onSaved: () => Promise<void> }) {
   const [d, setD] = useState(draft)
   const [err, setErr] = useState('')
   const [pending, start] = useTransition()
@@ -69,6 +78,15 @@ function PkgModal({ draft, onClose, onSaved }: { draft: PkgDraft; onClose: () =>
           <div><label className="label" htmlFor="pp">Harga (Rp)</label><input id="pp" type="number" min={0} step={1000} className="field" value={d.price ?? 0} onChange={(e) => setD({ ...d, price: Number(e.target.value) })} required /></div>
         </div>
         <div><label className="label" htmlFor="pk">Keterangan</label><input id="pk" className="field" value={d.description ?? ''} onChange={(e) => setD({ ...d, description: e.target.value })} maxLength={80} /></div>
+        {rooms.length > 1 && (
+          <div>
+            <label className="label" htmlFor="pr">Berlaku untuk</label>
+            <select id="pr" className="field" value={d.room_id ?? ''} onChange={(e) => setD({ ...d, room_id: e.target.value || null })}>
+              <option value="">Semua ruangan</option>
+              {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          </div>
+        )}
         <label className="flex items-center gap-3 font-semibold"><input type="checkbox" className="h-5 w-5 accent-grape" checked={d.is_active ?? true} onChange={(e) => setD({ ...d, is_active: e.target.checked })} /> Aktif</label>
         <label className="flex items-center gap-3 font-semibold"><input type="checkbox" className="h-5 w-5 accent-grape" checked={d.online_bookable ?? true} onChange={(e) => setD({ ...d, online_bookable: e.target.checked })} /> Bisa dipesan online</label>
         {err && <p role="alert" className="rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{err}</p>}
@@ -81,28 +99,38 @@ function PkgModal({ draft, onClose, onSaved }: { draft: PkgDraft; onClose: () =>
   )
 }
 
-function RoomCard({ room, onSaved }: { room: Room; onSaved: () => Promise<void> }) {
+function RoomCard({ room, isFirst, onSaved, onCancel }: { room: AdminRoom; isFirst: boolean; onSaved: () => Promise<void>; onCancel?: () => void }) {
   const [r, setR] = useState(room)
   const [feat, setFeat] = useState(room.features.join('\n'))
   const [msg, setMsg] = useState('')
   const [pending, start] = useTransition()
+  const key = room.id || 'baru'
   return (
-    <form className="rounded-chunk border border-ink-200 bg-white p-5" onSubmit={(e) => {
-      e.preventDefault()
-      start(async () => {
-        const res = await saveRoomAction({ ...r, features: feat.split('\n').map((s) => s.trim()).filter(Boolean) })
-        setMsg(res.ok ? 'Tersimpan' : res.error)
-        if (res.ok) await onSaved()
-      })
-    }}>
-      <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
-        <div><label className="label" htmlFor={`rn${r.id}`}>Nama ruangan</label><input id={`rn${r.id}`} className="field" value={r.name} onChange={(e) => setR({ ...r, name: e.target.value })} maxLength={40} required /></div>
-        <div><label className="label" htmlFor={`rc${r.id}`}>Kapasitas</label><input id={`rc${r.id}`} type="number" min={1} className="field" value={r.capacity} onChange={(e) => setR({ ...r, capacity: Number(e.target.value) })} required /></div>
+    <div className="rounded-chunk border border-ink-200 bg-white p-5">
+      <form onSubmit={(e) => {
+        e.preventDefault()
+        start(async () => {
+          const res = await saveRoomAction({ ...r, features: feat.split('\n').map((s) => s.trim()).filter(Boolean) })
+          setMsg(res.ok ? 'Tersimpan' : res.error)
+          if (res.ok) await onSaved()
+        })
+      }}>
+        <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
+          <div><label className="label" htmlFor={`rn${key}`}>Nama ruangan</label><input id={`rn${key}`} className="field" value={r.name} onChange={(e) => setR({ ...r, name: e.target.value })} maxLength={40} required /></div>
+          <div><label className="label" htmlFor={`rc${key}`}>Kapasitas</label><input id={`rc${key}`} type="number" min={1} className="field" value={r.capacity} onChange={(e) => setR({ ...r, capacity: Number(e.target.value) })} required /></div>
+        </div>
+        <div className="mt-4"><label className="label" htmlFor={`rd${key}`}>Deskripsi singkat</label><input id={`rd${key}`} className="field" value={r.description} onChange={(e) => setR({ ...r, description: e.target.value })} maxLength={160} /></div>
+        <div className="mt-4"><label className="label" htmlFor={`rf${key}`}>Fasilitas (satu per baris)</label><textarea id={`rf${key}`} className="field min-h-[110px]" value={feat} onChange={(e) => setFeat(e.target.value)} /></div>
+        <label className="mt-4 flex items-center gap-3 font-semibold"><input type="checkbox" className="h-5 w-5 accent-grape" checked={r.is_active} onChange={(e) => setR({ ...r, is_active: e.target.checked })} /> Aktif (bisa dibooking)</label>
+        <div className="mt-4 flex items-center gap-3">
+          <button className="btn-primary" disabled={pending}>{pending ? 'Menyimpan…' : room.id ? 'Simpan ruangan' : 'Buat ruangan'}</button>
+          {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Batal</button>}
+          {msg && <span className="text-sm font-bold" role="status">{msg}</span>}
+        </div>
+      </form>
+      <div className="mt-6 border-t border-ink-200 pt-5">
+        {room.id ? <RoomPhotos roomId={room.id} initial={room.photos} sampleHint={isFirst} /> : <p className="text-sm font-semibold text-ink-700">Simpan ruangannya dulu, lalu foto bisa ditambahkan di sini.</p>}
       </div>
-      <div className="mt-4"><label className="label" htmlFor={`rd${r.id}`}>Deskripsi singkat</label><input id={`rd${r.id}`} className="field" value={r.description} onChange={(e) => setR({ ...r, description: e.target.value })} maxLength={160} /></div>
-      <div className="mt-4"><label className="label" htmlFor={`rf${r.id}`}>Fasilitas (satu per baris)</label><textarea id={`rf${r.id}`} className="field min-h-[110px]" value={feat} onChange={(e) => setFeat(e.target.value)} /></div>
-      <label className="mt-4 flex items-center gap-3 font-semibold"><input type="checkbox" className="h-5 w-5 accent-grape" checked={r.is_active} onChange={(e) => setR({ ...r, is_active: e.target.checked })} /> Aktif (bisa dibooking)</label>
-      <div className="mt-4 flex items-center gap-3"><button className="btn-primary" disabled={pending}>{pending ? 'Menyimpan…' : 'Simpan ruangan'}</button>{msg && <span className="text-sm font-bold" role="status">{msg}</span>}</div>
-    </form>
+    </div>
   )
 }

@@ -1,6 +1,7 @@
 'use server'
 
-import { getPublicInfo, isDateString, primaryRoom, slotsFor } from '@/lib/server/booking'
+import { activeRooms, getPublicInfo, isDateString, pickRoom, slotsFor } from '@/lib/server/booking'
+import { packagesForRoom } from '@/lib/rooms'
 import { getStore } from '@/lib/server/store'
 import { canCancel, makeCode, nowIn, normalizePhone, type Slot } from '@/lib/slots'
 import type { Booking } from '@/lib/types'
@@ -12,12 +13,13 @@ export interface SlotsResult {
 }
 
 /** Jam yang bisa dipilih untuk satu paket pada satu tanggal. */
-export async function getSlotsAction(date: string, packageId: string): Promise<Res<SlotsResult>> {
+export async function getSlotsAction(date: string, packageId: string, roomId?: string): Promise<Res<SlotsResult>> {
   return guard(async () => {
     if (!isDateString(date)) throw new UserError('Tanggal tidak valid.')
     const store = await getStore()
-    const [settings, room, packages] = await Promise.all([store.getSettings(), primaryRoom(store), store.listPackages()])
-    const pkg = packages.find((p) => p.id === packageId && p.is_active && p.online_bookable)
+    const [settings, rooms, packages] = await Promise.all([store.getSettings(), activeRooms(store), store.listPackages()])
+    const room = pickRoom(rooms, roomId)
+    const pkg = room && packagesForRoom(packages, room.id).find((p) => p.id === packageId && p.is_active && p.online_bookable)
     if (!room || !pkg) throw new UserError('Paket belum tersedia.')
     const slots = await slotsFor(store, settings, room, pkg, date)
     return { slots, closed: slots.length === 0 }
@@ -25,6 +27,7 @@ export async function getSlotsAction(date: string, packageId: string): Promise<R
 }
 
 export interface CreateBookingInput {
+  roomId?: string
   packageId: string
   date: string
   startMin: number
@@ -37,6 +40,7 @@ export interface CreateBookingInput {
 
 export interface BookingSummary {
   code: string
+  room_name: string
   date: string
   start_min: number
   end_min: number
@@ -50,9 +54,10 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Re
   return guard(async () => {
     if (input.website) throw new UserError('Permintaan ditolak.')
     const store = await getStore()
-    const { settings, room, packages, today } = await getPublicInfo()
+    const { settings, rooms, packages, today } = await getPublicInfo()
+    const room = pickRoom(rooms, input.roomId)
     if (!room) throw new UserError('Ruangan belum tersedia untuk dibooking.')
-    const pkg = packages.find((p) => p.id === input.packageId)
+    const pkg = packagesForRoom(packages, room.id).find((p) => p.id === input.packageId)
     if (!pkg) throw new UserError('Paket tidak ditemukan.')
     if (!isDateString(input.date)) throw new UserError('Tanggal tidak valid.')
 
@@ -99,12 +104,13 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Re
       notes,
       cancel_reason: '',
     })
-    return { code: b.code, date: b.date, start_min: b.start_min, end_min: b.end_min, package_name: b.package_name, price: b.price, customer_name: b.customer_name, pax: b.pax }
+    return { code: b.code, room_name: room.name, date: b.date, start_min: b.start_min, end_min: b.end_min, package_name: b.package_name, price: b.price, customer_name: b.customer_name, pax: b.pax }
   })
 }
 
 export interface MyBooking {
   code: string
+  room_name: string
   date: string
   start_min: number
   end_min: number
@@ -123,10 +129,11 @@ export async function lookupBookingsAction(phoneRaw: string): Promise<Res<{ book
     const settings = await store.getSettings()
     const now = nowIn(settings.timezone)
     const list = (await store.bookingsByPhone(phone, now.date)).filter((b) => b.status !== 'cancelled' || b.date >= now.date)
+    const roomNames = new Map((await store.listRooms()).map((r) => [r.id, r.name]))
     return {
       cancel_before_mins: settings.cancel_before_mins,
       bookings: list.map((b) => ({
-        code: b.code, date: b.date, start_min: b.start_min, end_min: b.end_min, package_name: b.package_name, price: b.price, status: b.status,
+        code: b.code, room_name: roomNames.get(b.room_id) ?? '', date: b.date, start_min: b.start_min, end_min: b.end_min, package_name: b.package_name, price: b.price, status: b.status,
         can_cancel: canCancel(b, now, settings.cancel_before_mins),
       })),
     }

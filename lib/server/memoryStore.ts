@@ -15,6 +15,8 @@ interface Mem {
 const g = globalThis as unknown as { __prMem?: Mem }
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 const nowIso = () => new Date().toISOString()
+/** Buang kunci bernilai undefined supaya tidak menimpa nilai bawaan (id baru, dll). */
+const defined = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T
 
 function seed(): Mem {
   const settings = structuredClone(DEFAULT_SETTINGS)
@@ -52,7 +54,8 @@ export function createMemoryStore(): Store {
     async uploadPhoto(bytes, contentType) { return `data:${contentType};base64,${Buffer.from(bytes).toString('base64')}` },
     async removePhoto() {},
     async listRooms() { return clone([...m.rooms].sort((a, b) => a.sort - b.sort)) },
-    async saveRoom(r) {
+    async saveRoom(raw) {
+      const r = defined(raw)
       const i = r.id ? m.rooms.findIndex((x) => x.id === r.id) : -1
       if (i >= 0) { m.rooms[i] = { ...m.rooms[i], ...r } as Room; return clone(m.rooms[i]) }
       const room: Room = { id: uid(), description: '', features: [], capacity: 10, is_active: true, sort: m.rooms.length + 1, ...r }
@@ -60,7 +63,8 @@ export function createMemoryStore(): Store {
       return clone(room)
     },
     async listPackages() { return clone([...m.packages].sort((a, b) => a.sort - b.sort)) },
-    async savePackage(p) {
+    async savePackage(raw) {
+      const p = defined(raw)
       const i = p.id ? m.packages.findIndex((x) => x.id === p.id) : -1
       if (i >= 0) { m.packages[i] = { ...m.packages[i], ...p } as Pkg; return clone(m.packages[i]) }
       const pkg: Pkg = { id: uid(), description: '', duration_mins: 60, price: 0, is_active: true, online_bookable: true, sort: m.packages.length + 1, ...p }

@@ -2,7 +2,8 @@ import { DAY_NAMES } from '@/lib/slots'
 import type { Room, Settings } from '@/lib/types'
 
 /** Aturan main dan jam buka, ditaruh di bawah form booking supaya semua info ada di satu tempat. */
-export default function InfoSections({ settings, room }: { settings: Settings; room: Room }) {
+export default function InfoSections({ settings, rooms }: { settings: Settings; rooms: Room[] }) {
+  const capacity = Math.max(...rooms.map((r) => r.capacity))
   const hours = Array.from({ length: 7 }, (_, i) => {
     const d = settings.hours[String(i)]
     return { day: DAY_NAMES[i], text: d && d.open ? `${d.from} – ${d.to}` : 'Tutup' }
@@ -17,7 +18,7 @@ export default function InfoSections({ settings, room }: { settings: Settings; r
           <li className="flex gap-3">{dot}Booking bisa dibuat sampai {settings.max_advance_days} hari ke depan, paling lambat {settings.min_notice_mins} menit sebelum mulai.</li>
           <li className="flex gap-3">{dot}Pembayaran di kasir saat datang, tidak perlu transfer dulu.</li>
           <li className="flex gap-3">{dot}Batal gratis sampai {cancel} sebelum mulai lewat halaman Cek booking.</li>
-          <li className="flex gap-3">{dot}Maksimal {Math.min(settings.max_pax, room.capacity)} orang per sesi. Mau tambah waktu? Tanya kasir, selama jam setelahnya masih kosong.</li>
+          <li className="flex gap-3">{dot}Maksimal {Math.min(settings.max_pax, capacity)} orang per sesi. Mau tambah waktu? Tanya kasir, selama jam setelahnya masih kosong.</li>
         </ul>
       </section>
       <section>

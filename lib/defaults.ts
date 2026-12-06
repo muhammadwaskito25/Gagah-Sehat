@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   max_pax: 10,
   closed_dates: [],
   photos: [],
+  room_photos: {},
 }
 
 export const DEFAULT_ROOM: Omit<Room, 'id'> = {

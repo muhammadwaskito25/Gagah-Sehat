@@ -2,9 +2,11 @@ import Link from 'next/link'
 import { dateLong, durationLabel } from '@/lib/format'
 import type { Slot } from '@/lib/slots'
 
+/** Satu jam kosong beserta ruangan dan paket yang dipakai kalau jam itu diklik. */
+export type PickSlot = Slot & { roomId: string; packageId: string }
+
 interface Props {
-  slots: Slot[]
-  packageId: string | null
+  slots: PickSlot[]
   packageName: string
   durationMins: number
   today: string
@@ -12,7 +14,7 @@ interface Props {
 }
 
 /** Kartu tiket "kosong hari ini": klik jam membuka halaman booking dengan jam itu sudah terpilih. */
-export default function TodaySlots({ slots, packageId, packageName, durationMins, today, closedToday }: Props) {
+export default function TodaySlots({ slots, packageName, durationMins, today, closedToday }: Props) {
   const upcoming = slots.filter((s) => s.reason !== 'past') // jam yang sudah lewat tidak perlu ditampilkan
   const free = upcoming.filter((s) => s.available)
   return (
@@ -38,10 +40,10 @@ export default function TodaySlots({ slots, packageId, packageName, durationMins
               <p className="mb-3 text-sm font-bold text-ink-700">Paket {packageName} · {durationLabel(durationMins)}</p>
               <div className="grid grid-cols-3 gap-2">
                 {upcoming.map((s) =>
-                  s.available && packageId ? (
+                  s.available ? (
                     <Link
                       key={s.start_min}
-                      href={`/booking?paket=${encodeURIComponent(packageId)}&tanggal=${today}&jam=${s.start_min}`}
+                      href={`/booking?ruangan=${encodeURIComponent(s.roomId)}&paket=${encodeURIComponent(s.packageId)}&tanggal=${today}&jam=${s.start_min}`}
                       className="rounded-xl border border-grape/40 bg-grape-50 py-2 text-center font-display text-lg font-bold text-grape-600 transition hover:border-grape hover:bg-grape-100"
                     >
                       {s.label}

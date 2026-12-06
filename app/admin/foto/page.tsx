@@ -1,9 +1,6 @@
-import { getStore } from '@/lib/server/store'
-import PhotoManager from './PhotoManager'
+import { redirect } from 'next/navigation'
 
-export const dynamic = 'force-dynamic'
-
-export default async function Page() {
-  const s = await (await getStore()).getSettings()
-  return <PhotoManager initial={s.photos} />
+/** Foto sekarang diatur per ruangan di Paket & ruangan. */
+export default function Page() {
+  redirect('/admin/paket')
 }

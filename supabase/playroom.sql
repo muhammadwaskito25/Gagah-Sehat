@@ -27,7 +27,8 @@ create table if not exists pr_packages (
   price int not null check (price >= 0),
   is_active boolean not null default true,
   online_bookable boolean not null default true,
-  sort int not null default 1
+  sort int not null default 1,
+  room_id uuid references pr_rooms(id) on delete cascade -- kosong = berlaku di semua ruangan
 );
 
 create table if not exists pr_bookings (
@@ -81,3 +82,6 @@ alter table pr_packages enable row level security;
 alter table pr_bookings enable row level security;
 alter table pr_staff enable row level security;
 -- Sengaja tanpa policy: anon/authenticated tidak bisa akses apa pun. Server memakai service role key.
+
+-- Database lama (dibuat sebelum ada paket per ruangan): jalankan baris ini sekali. Aman diulang.
+alter table pr_packages add column if not exists room_id uuid references pr_rooms(id) on delete cascade;

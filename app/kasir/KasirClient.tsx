@@ -9,6 +9,7 @@ import {
 import { LogoMark } from '@/components/Brand'
 import { IconBell, IconChat, IconClock, IconLogout, IconPlus, IconUsers } from '@/components/icons'
 import Modal from '@/components/ui/Modal'
+import { packagesForRoom } from '@/lib/rooms'
 import { addDays, minToHHMM } from '@/lib/slots'
 import { dateLong, dateShort, durationLabel, phoneDisplay, rupiah, timeRange, waLink } from '@/lib/format'
 import { bookingTotal, type Booking, type BookingStatus, type PayMethod } from '@/lib/types'
@@ -98,6 +99,8 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
   const today = data?.now.date ?? ''
   const viewDate = date ?? today
   const list = useMemo(() => [...(data?.bookings ?? [])].sort((a, b) => a.start_min - b.start_min), [data])
+  // Nama ruangan hanya ditampilkan kalau ada lebih dari satu.
+  const roomNameOf = (b: Booking) => ((data?.rooms.length ?? 0) > 1 ? data?.rooms.find((r) => r.id === b.room_id)?.name : undefined)
   const stats = useMemo(() => {
     const active = list.filter((b) => b.status === 'booked' || b.status === 'playing')
     const paid = list.filter((b) => b.paid)
@@ -202,7 +205,7 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
             <ul className="mt-5 space-y-3">
               {list.length === 0 && <li className="rounded-chunk border border-dashed border-ink-300 p-8 text-center text-ink-700">Belum ada booking di tanggal ini. Pelanggan datang tanpa booking? Pakai tombol Walk-in.</li>}
               {list.map((b) => (
-                <BookingCard key={b.id} b={b} nowMin={isToday ? nowMin : null} disabled={pending} isAdmin={isAdmin}
+                <BookingCard key={b.id} b={b} roomName={roomNameOf(b)} nowMin={isToday ? nowMin : null} disabled={pending} isAdmin={isAdmin}
                   onStatus={setStatus}
                   onPay={() => setModal({ kind: 'pay', b })}
                   onExtend={() => setModal({ kind: 'extend', b })}
@@ -218,7 +221,7 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
               <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-200 bg-white p-4">
                 <div>
                   <p className="font-bold">{dateShort(b.date)} · {timeRange(b.start_min, b.end_min)}</p>
-                  <p className="text-sm text-ink-700">{b.customer_name} · {b.package_name} · {b.pax} orang · <span className="font-mono">{b.code}</span></p>
+                  <p className="text-sm text-ink-700">{b.customer_name} · {roomNameOf(b) ? `${roomNameOf(b)} · ` : ''}{b.package_name} · {b.pax} orang · <span className="font-mono">{b.code}</span></p>
                 </div>
                 <div className="flex gap-2">
                   {b.phone && <a className="btn-soft !px-3" href={waLink(b.phone)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><IconChat size={18} /></a>}
@@ -250,8 +253,8 @@ function Stat({ label, value, tint }: { label: string; value: string; tint: stri
   )
 }
 
-function BookingCard({ b, nowMin, disabled, isAdmin, onStatus, onPay, onExtend, onNotes, onUnpay }: {
-  b: Booking; nowMin: number | null; disabled: boolean; isAdmin: boolean
+function BookingCard({ b, roomName, nowMin, disabled, isAdmin, onStatus, onPay, onExtend, onNotes, onUnpay }: {
+  b: Booking; roomName?: string; nowMin: number | null; disabled: boolean; isAdmin: boolean
   onStatus: (b: Booking, s: BookingStatus, msg: string, confirmText?: string) => void
   onPay: () => void; onExtend: () => void; onNotes: () => void; onUnpay: () => void
 }) {
@@ -273,7 +276,7 @@ function BookingCard({ b, nowMin, disabled, isAdmin, onStatus, onPay, onExtend, 
             {late && <span className="chip bg-danger-100 text-danger">Telat {nowMin! - b.start_min} mnt</span>}
           </div>
           <p className="mt-1.5 text-lg font-bold">{b.customer_name} <span className="text-base font-semibold text-ink-500">· {b.pax} <IconUsers size={14} className="inline -mt-0.5" /></span></p>
-          <p className="text-sm text-ink-700">{b.package_name}{b.extra_mins > 0 ? ` (${durationLabel(b.end_min - b.start_min)})` : ''} · <span className="font-mono font-bold">{b.code}</span>{b.phone ? ` · ${phoneDisplay(b.phone)}` : ''}</p>
+          <p className="text-sm text-ink-700">{roomName ? `${roomName} · ` : ''}{b.package_name}{b.extra_mins > 0 ? ` (${durationLabel(b.end_min - b.start_min)})` : ''} · <span className="font-mono font-bold">{b.code}</span>{b.phone ? ` · ${phoneDisplay(b.phone)}` : ''}</p>
           {b.notes && <p className="mt-1 rounded-lg bg-lemon-100 px-3 py-1.5 text-sm font-semibold">{b.notes}</p>}
         </div>
         <div className="text-right">
@@ -306,7 +309,10 @@ function BookingCard({ b, nowMin, disabled, isAdmin, onStatus, onPay, onExtend, 
 }
 
 function WalkinModal({ data, onClose, onDone }: { data: KasirData; onClose: () => void; onDone: (msg: string) => Promise<void> }) {
-  const [pkgId, setPkgId] = useState(data.packages[0]?.id ?? '')
+  const [roomId, setRoomId] = useState(data.rooms[0]?.id ?? '')
+  const room = data.rooms.find((r) => r.id === roomId) ?? data.rooms[0]
+  const roomPkgs = useMemo(() => packagesForRoom(data.packages, roomId), [data.packages, roomId])
+  const [pkgId, setPkgId] = useState(packagesForRoom(data.packages, data.rooms[0]?.id ?? '')[0]?.id ?? '')
   const [now, setNow] = useState(true)
   const [time, setTime] = useState(minToHHMM(Math.ceil(data.now.minutes / 15) * 15 % 1440))
   const [name, setName] = useState('')
@@ -318,17 +324,28 @@ function WalkinModal({ data, onClose, onDone }: { data: KasirData; onClose: () =
     start(async () => {
       setErr('')
       const [h, m] = time.split(':').map(Number)
-      const r = await createWalkinAction({ packageId: pkgId, startMin: h * 60 + m, name, phone, pax, startNow: now })
+      const r = await createWalkinAction({ roomId, packageId: pkgId, startMin: h * 60 + m, name, phone, pax, startNow: now })
       if (r.ok) await onDone(now ? 'Sesi walk-in dimulai' : 'Walk-in dijadwalkan')
       else setErr(r.error)
     })
   return (
     <Modal title="Walk-in" onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); submit() }} className="space-y-4">
+        {data.rooms.length > 1 && (
+          <div>
+            <span className="label">Ruangan</span>
+            <div className="flex flex-wrap gap-2">
+              {data.rooms.map((r) => (
+                <button type="button" key={r.id} aria-pressed={r.id === roomId} onClick={() => { setRoomId(r.id); setPax((x) => Math.min(x, r.capacity)); if (!packagesForRoom(data.packages, r.id).some((p) => p.id === pkgId)) setPkgId(packagesForRoom(data.packages, r.id)[0]?.id ?? '') }}
+                  className={`btn border ${r.id === roomId ? 'border-grape bg-grape-100 text-grape-600' : 'border-ink-200'}`}>{r.name}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <div>
           <span className="label">Paket</span>
           <div className="grid grid-cols-3 gap-2">
-            {data.packages.map((p) => (
+            {roomPkgs.map((p) => (
               <button type="button" key={p.id} onClick={() => setPkgId(p.id)} aria-pressed={p.id === pkgId} className={`rounded-xl border p-2.5 text-left ${p.id === pkgId ? 'border-grape bg-grape text-white' : 'border-ink-200'}`}>
                 <span className="block text-sm font-bold">{p.name}</span>
                 <span className="block text-xs">{rupiah(p.price)}</span>
@@ -353,7 +370,7 @@ function WalkinModal({ data, onClose, onDone }: { data: KasirData; onClose: () =
           <div className="flex items-center gap-3">
             <button type="button" className="btn-soft !px-4" onClick={() => setPax((p) => Math.max(1, p - 1))}>−</button>
             <span className="min-w-8 text-center font-display text-2xl font-bold">{pax}</span>
-            <button type="button" className="btn-soft !px-4" onClick={() => setPax((p) => Math.min(data.room?.capacity ?? 10, p + 1))}>+</button>
+            <button type="button" className="btn-soft !px-4" onClick={() => setPax((p) => Math.min(room?.capacity ?? 10, p + 1))}>+</button>
           </div>
         </div>
         {err && <p role="alert" className="rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{err}</p>}

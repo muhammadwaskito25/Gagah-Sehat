@@ -19,6 +19,8 @@ export interface Pkg {
   is_active: boolean
   online_bookable: boolean
   sort: number
+  /** Kosong/null = berlaku di semua ruangan. Isi = hanya untuk ruangan itu. */
+  room_id?: string | null
 }
 
 export type BookingStatus = 'booked' | 'playing' | 'done' | 'cancelled' | 'no_show'
@@ -73,8 +75,10 @@ export interface Settings {
   cancel_before_mins: number
   max_pax: number
   closed_dates: string[]
-  /** URL foto ruangan (diunggah dari Admin > Foto). Foto pertama = foto utama. Kosong = pakai foto contoh. */
+  /** Foto lama dari saat ruangan masih satu. Dipakai untuk ruangan pertama selama belum ada foto per ruangan. */
   photos: string[]
+  /** Foto per ruangan: id ruangan -> daftar URL. Foto pertama = foto utama. */
+  room_photos: Record<string, string[]>
 }
 
 export interface Staff {

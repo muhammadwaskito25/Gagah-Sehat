@@ -1,19 +1,16 @@
 import Link from 'next/link'
-import PhotoSlider from '@/components/customer/PhotoSlider'
-import TodaySlots from '@/components/customer/TodaySlots'
+import RoomShowcase from '@/components/customer/RoomShowcase'
+import TodaySlots, { type PickSlot } from '@/components/customer/TodaySlots'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
 import { ComingSoon, SetupProblem } from '@/components/SetupProblem'
 import { IconArrow } from '@/components/icons'
 import { getPublicInfo, slotsFor } from '@/lib/server/booking'
 import { getStore } from '@/lib/server/store'
+import { packagesForRoom, shortestOf } from '@/lib/rooms'
 import { isClosedDay } from '@/lib/slots'
-import { durationLabel, rupiah } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'
-
-/** Dipakai selama belum ada foto yang diunggah lewat Admin > Foto. */
-const FALLBACK_PHOTOS = ['/images/room-1.jpg']
 
 export default async function HomePage() {
   let info: Awaited<ReturnType<typeof getPublicInfo>>
@@ -22,19 +19,27 @@ export default async function HomePage() {
   } catch (e) {
     return <SetupProblem message={e instanceof Error ? e.message : String(e)} />
   }
-  const { settings, room, packages, today } = info
-  if (!room || packages.length === 0) return <ComingSoon name={settings.brand_name} whatsapp={settings.whatsapp} />
+  const { settings, rooms, packages, today } = info
+  if (rooms.length === 0) return <ComingSoon name={settings.brand_name} whatsapp={settings.whatsapp} />
 
-  // Jam kosong hari ini ditampilkan untuk paket terpendek.
-  const quick = [...packages].sort((a, b) => a.duration_mins - b.duration_mins)[0]
-  let slots: Awaited<ReturnType<typeof slotsFor>> = []
+  // Jam kosong hari ini: tiap ruangan dihitung dengan paket terpendeknya, lalu digabung.
+  // Satu jam dianggap kosong kalau minimal satu ruangan kosong, dan klik membawa ke ruangan itu.
+  const quick = shortestOf(packages)!
+  const merged = new Map<number, PickSlot>()
   try {
-    slots = await slotsFor(await getStore(), settings, room, quick, today)
+    const store = await getStore()
+    for (const r of rooms) {
+      const pkg = shortestOf(packagesForRoom(packages, r.id))!
+      for (const s of await slotsFor(store, settings, r, pkg, today)) {
+        const cur = merged.get(s.start_min)
+        if (!cur || (!cur.available && s.available)) merged.set(s.start_min, { ...s, roomId: r.id, packageId: pkg.id })
+      }
+    }
   } catch (e) {
     return <SetupProblem message={e instanceof Error ? e.message : String(e)} />
   }
+  const slots = [...merged.values()].sort((a, b) => a.start_min - b.start_min)
   const closedToday = isClosedDay(settings, today)
-  const cheapest = [...packages].sort((a, b) => a.price - b.price)[0]
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -52,29 +57,15 @@ export default async function HomePage() {
         </section>
 
         <section className="mx-auto max-w-md px-5 pb-10 text-left">
-          <TodaySlots slots={slots} packageId={quick.id} packageName={quick.name} durationMins={quick.duration_mins} today={today} closedToday={closedToday} />
+          <TodaySlots slots={slots} packageName={quick.name} durationMins={quick.duration_mins} today={today} closedToday={closedToday} />
         </section>
 
-        <section className="mx-auto max-w-3xl px-5" aria-labelledby="ruangan">
-          <PhotoSlider photos={settings.photos.length ? settings.photos : FALLBACK_PHOTOS} alt={`Ruang ${room.name} dengan TV besar dan sofa`} className="aspect-square sm:aspect-[16/9]">
-            <h2 id="ruangan" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{room.name}</h2>
-            <p className="mt-1.5 text-base text-white/85 sm:text-lg">{sentence(room.features)}</p>
-          </PhotoSlider>
-          <p className="mt-4 text-ink-700">
-            {room.description}{' '}
-            Muat sampai {room.capacity} orang{cheapest ? `, harga mulai ${rupiah(cheapest.price)} per ${durationLabel(cheapest.duration_mins)}` : ''}.
-          </p>
+        <section className="mx-auto max-w-3xl px-5">
+          <RoomShowcase rooms={rooms} />
         </section>
       </main>
 
       <SiteFooter settings={settings} />
     </div>
   )
-}
-
-/** ["TV 55 inch", "PS5", "Karaoke"] jadi "TV 55 inch, PS5, dan karaoke". */
-function sentence(items: string[]): string {
-  const xs = items.map((x) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x))
-  if (xs.length <= 1) return xs.join('')
-  return `${xs.slice(0, -1).join(', ')}, dan ${xs[xs.length - 1]}`
 }

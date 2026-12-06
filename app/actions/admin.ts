@@ -3,7 +3,8 @@
 import { requireStaffAction } from '@/lib/server/auth'
 import { isDateString } from '@/lib/server/booking'
 import { hashPasswordSync } from '@/lib/server/password'
-import { getStore } from '@/lib/server/store'
+import { storedPhotos } from '@/lib/rooms'
+import { getStore, type Store } from '@/lib/server/store'
 import { addDays, dowOf, hhmmToMin, nowIn } from '@/lib/slots'
 import { ACTIVE_STATUSES, bookingTotal, type Booking, type DayHours, type PayMethod, type Pkg, type PublicStaff, type Role, type Room, type Settings } from '@/lib/types'
 import { guard, UserError, type Res } from './common'
@@ -113,10 +114,19 @@ export async function savePackageAction(p: Partial<Pkg> & { name: string }): Pro
     if (!(duration >= 15 && duration <= 720)) throw new UserError('Durasi 15 menit sampai 12 jam.')
     const price = Math.floor(Number(p.price))
     if (!(price >= 0 && price <= 50_000_000)) throw new UserError('Harga tidak valid.')
-    return (await getStore()).savePackage({
+    const store = await getStore()
+    const next: Partial<Pkg> & { name: string } = {
       id: p.id, name, description: String(p.description ?? '').slice(0, 140), duration_mins: duration, price,
       is_active: p.is_active !== false, online_bookable: p.online_bookable !== false, sort: Math.floor(Number(p.sort)) || 1,
-    })
+    }
+    // room_id hanya dikirim kalau dipakai (atau sebelumnya dipakai), supaya database lama tanpa kolom itu tetap jalan.
+    const roomId = p.room_id ? String(p.room_id) : null
+    const before = p.id ? (await store.listPackages()).find((x) => x.id === p.id) : undefined
+    if (roomId) {
+      if (!(await store.listRooms()).some((r) => r.id === roomId)) throw new UserError('Ruangan tidak ditemukan.')
+      next.room_id = roomId
+    } else if (before?.room_id) next.room_id = null
+    return store.savePackage(next)
   })
 }
 
@@ -128,10 +138,14 @@ export async function deletePackageAction(id: string): Promise<Res> {
   })
 }
 
-export async function listRoomsAdminAction(): Promise<Res<Room[]>> {
+export type AdminRoom = Room & { photos: string[] }
+
+export async function listRoomsAdminAction(): Promise<Res<AdminRoom[]>> {
   return guard(async () => {
     await requireStaffAction(['admin'])
-    return (await getStore()).listRooms()
+    const store = await getStore()
+    const [rooms, settings] = await Promise.all([store.listRooms(), store.getSettings()])
+    return rooms.map((r) => ({ ...r, photos: storedPhotos(settings, r, rooms) }))
   })
 }
 
@@ -143,7 +157,9 @@ export async function saveRoomAction(r: Partial<Room> & { name: string }): Promi
     const capacity = Math.floor(Number(r.capacity))
     if (!(capacity >= 1 && capacity <= 100)) throw new UserError('Kapasitas 1–100 orang.')
     const features = (r.features ?? []).map((f) => String(f).trim()).filter(Boolean).slice(0, 12)
-    return (await getStore()).saveRoom({ id: r.id, name, description: String(r.description ?? '').slice(0, 300), features, capacity, is_active: r.is_active !== false, sort: Math.floor(Number(r.sort)) || 1 })
+    const store = await getStore()
+    const sort = r.id ? Math.floor(Number(r.sort)) || 1 : (await store.listRooms()).length + 1
+    return store.saveRoom({ id: r.id || undefined, name, description: String(r.description ?? '').slice(0, 300), features, capacity, is_active: r.is_active !== false, sort })
   })
 }
 
@@ -205,6 +221,17 @@ const looksLikeImage = (b: Uint8Array, type: string) =>
   (type === 'image/png' && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) ||
   (type === 'image/webp' && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46)
 
+/** Foto tersimpan satu ruangan beserta cara menyimpan daftar barunya. */
+async function photoBox(store: Store, roomId: string) {
+  const [rooms, settings] = await Promise.all([store.listRooms(), store.getSettings()])
+  const room = rooms.find((r) => r.id === roomId)
+  if (!room) throw new UserError('Ruangan tidak ditemukan.')
+  return {
+    current: storedPhotos(settings, room, rooms),
+    save: async (list: string[]) => (await store.saveSettings({ room_photos: { ...settings.room_photos, [roomId]: list } })).room_photos[roomId] ?? [],
+  }
+}
+
 export async function addPhotoAction(form: FormData): Promise<Res<string[]>> {
   return guard(async () => {
     await requireStaffAction(['admin'])
@@ -214,38 +241,37 @@ export async function addPhotoAction(form: FormData): Promise<Res<string[]>> {
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (!looksLikeImage(bytes, file.type)) throw new UserError('Format foto harus JPG, PNG, atau WebP.')
     const store = await getStore()
-    const current = (await store.getSettings()).photos
-    if (current.length >= MAX_PHOTOS) throw new UserError(`Maksimal ${MAX_PHOTOS} foto. Hapus salah satu dulu.`)
+    const box = await photoBox(store, String(form.get('roomId') ?? ''))
+    if (box.current.length >= MAX_PHOTOS) throw new UserError(`Maksimal ${MAX_PHOTOS} foto per ruangan. Hapus salah satu dulu.`)
     let url: string
     try {
       url = await store.uploadPhoto(bytes, file.type)
     } catch (e) {
       throw new UserError(e instanceof Error ? e.message : 'Upload foto gagal.')
     }
-    return (await store.saveSettings({ photos: [...current, url] })).photos
+    return box.save([...box.current, url])
   })
 }
 
-export async function removePhotoAction(url: string): Promise<Res<string[]>> {
+export async function removePhotoAction(roomId: string, url: string): Promise<Res<string[]>> {
   return guard(async () => {
     await requireStaffAction(['admin'])
     const store = await getStore()
-    const current = (await store.getSettings()).photos
-    if (!current.includes(url)) return current
-    const saved = await store.saveSettings({ photos: current.filter((p) => p !== url) })
+    const box = await photoBox(store, roomId)
+    if (!box.current.includes(url)) return box.current
+    const saved = await box.save(box.current.filter((p) => p !== url))
     await store.removePhoto(url).catch(() => {}) // file yatim tidak masalah, yang penting daftarnya sudah bersih
-    return saved.photos
+    return saved
   })
 }
 
-/** Pindahkan foto ke urutan pertama = jadi foto utama di beranda dan halaman Pesan. */
-export async function makeMainPhotoAction(url: string): Promise<Res<string[]>> {
+/** Pindahkan foto ke urutan pertama = jadi foto utama ruangan itu. */
+export async function makeMainPhotoAction(roomId: string, url: string): Promise<Res<string[]>> {
   return guard(async () => {
     await requireStaffAction(['admin'])
-    const store = await getStore()
-    const current = (await store.getSettings()).photos
-    if (!current.includes(url)) throw new UserError('Foto tidak ditemukan.')
-    return (await store.saveSettings({ photos: [url, ...current.filter((p) => p !== url)] })).photos
+    const box = await photoBox(await getStore(), roomId)
+    if (!box.current.includes(url)) throw new UserError('Foto tidak ditemukan.')
+    return box.save([url, ...box.current.filter((p) => p !== url)])
   })
 }
 

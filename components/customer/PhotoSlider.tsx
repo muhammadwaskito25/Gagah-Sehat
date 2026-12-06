@@ -7,12 +7,15 @@ export default function PhotoSlider({
   photos,
   alt,
   className = 'aspect-[4/3]',
+  badge,
   children,
 }: {
   photos: string[]
   alt: string
   /** Kelas untuk ukuran/rasio tiap foto, mis. 'aspect-square sm:aspect-[16/9]'. */
   className?: string
+  /** Label kecil di pojok kiri atas foto, mis. harga. */
+  badge?: React.ReactNode
   /** Tulisan yang ditempel di bagian bawah foto. */
   children?: React.ReactNode
 }) {
@@ -29,6 +32,7 @@ export default function PhotoSlider({
 
   return (
     <div className="relative overflow-hidden rounded-chunk bg-ink-100">
+      {photos.length === 0 && <div aria-hidden="true" className={`${className} w-full bg-gradient-to-br from-grape-600 via-grape to-ink`} />}
       <div
         ref={ref}
         onScroll={(e) => {
@@ -44,6 +48,8 @@ export default function PhotoSlider({
           </div>
         ))}
       </div>
+
+      {badge && <div className="pointer-events-none absolute left-3 top-3">{badge}</div>}
 
       {children && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/90 via-ink/55 to-transparent px-5 pb-5 pt-24 text-white sm:px-7 sm:pb-7">

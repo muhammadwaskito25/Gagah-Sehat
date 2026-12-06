@@ -4,10 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { createBookingAction, getSlotsAction, type BookingSummary } from '@/app/actions/public'
 import { IconArrow, IconCalendar, IconCheck, IconChat, IconClock, IconMinus, IconPlus, IconUsers, featureIcon } from '@/components/icons'
 import { dateLong, durationLabel, relativeDayLabel, rupiah, timeRange, waLink } from '@/lib/format'
+import { packagesForRoom } from '@/lib/rooms'
+import type { PublicRoom } from '@/lib/server/booking'
 import { addDays, dowOf, isClosedDay, DAY_NAMES, minToHHMM, type Slot } from '@/lib/slots'
 import type { Pkg, Room, Settings } from '@/lib/types'
 
 export interface InitialPick {
+  roomId: string
   packageId: string
   date: string
   startMin: number
@@ -15,17 +18,21 @@ export interface InitialPick {
 
 interface Props {
   settings: Settings
-  room: Room
+  rooms: PublicRoom[]
+  /** Semua paket online. Yang tampil mengikuti ruangan terpilih. */
   packages: Pkg[]
   today: string
   /** Jam yang sudah dipilih dari beranda (langsung ke langkah data). */
   initial?: InitialPick | null
+  /** Ruangan yang sudah dipilih dari beranda. */
+  initialRoomId?: string
 }
 
 const STEPS = ['Pilihan', 'Waktu', 'Data kamu'] as const
 
-export default function BookingFlow({ settings, room, packages, today, initial = null }: Props) {
+export default function BookingFlow({ settings, rooms, packages: allPackages, today, initial = null, initialRoomId }: Props) {
   const [step, setStep] = useState<1 | 2 | 3>(initial ? 3 : 1)
+  const [roomId, setRoomId] = useState<string>(initial?.roomId ?? initialRoomId ?? rooms[0].id)
   const [pkgId, setPkgId] = useState<string>(initial?.packageId ?? '')
   const [date, setDate] = useState<string>(initial?.date ?? today)
   const [startMin, setStartMin] = useState<number | null>(initial?.startMin ?? null)
@@ -42,6 +49,8 @@ export default function BookingFlow({ settings, room, packages, today, initial =
   const [pending, startTransition] = useTransition()
   const sectionRef = useRef<HTMLElement>(null)
 
+  const room = rooms.find((r) => r.id === roomId) ?? rooms[0]
+  const packages = useMemo(() => packagesForRoom(allPackages, room.id), [allPackages, room.id])
   const pkg = packages.find((p) => p.id === pkgId) ?? null
   const maxPax = Math.min(settings.max_pax, room.capacity)
   const dates = useMemo(() => {
@@ -52,13 +61,13 @@ export default function BookingFlow({ settings, room, packages, today, initial =
   const loadSlots = useCallback(async (d: string, pid: string) => {
     setSlots(null)
     setSlotError('')
-    const r = await getSlotsAction(d, pid)
+    const r = await getSlotsAction(d, pid, room.id)
     if (r.ok) setSlots(r.data.slots)
     else {
       setSlots([])
       setSlotError(r.error)
     }
-  }, [])
+  }, [room.id])
 
   useEffect(() => {
     if (step >= 2 && pkgId) void loadSlots(date, pkgId)
@@ -71,7 +80,7 @@ export default function BookingFlow({ settings, room, packages, today, initial =
     setFits(null)
     void Promise.all(
       packages.map(async (p) => {
-        const r = await getSlotsAction(date, p.id)
+        const r = await getSlotsAction(date, p.id, room.id)
         return [p.id, r.ok && r.data.slots.some((sl) => sl.start_min === startMin && sl.available)] as const
       }),
     ).then((entries) => {
@@ -80,7 +89,7 @@ export default function BookingFlow({ settings, room, packages, today, initial =
     return () => {
       alive = false
     }
-  }, [step, date, startMin, packages])
+  }, [step, date, startMin, packages, room.id])
 
   const chosenSlot = slots?.find((s) => s.start_min === startMin && s.available) ?? null
   const endMin = chosenSlot?.end_min ?? (startMin !== null && pkg ? startMin + pkg.duration_mins : null)
@@ -89,7 +98,7 @@ export default function BookingFlow({ settings, room, packages, today, initial =
     setError('')
     if (!pkg || startMin === null) return
     startTransition(async () => {
-      const r = await createBookingAction({ packageId: pkg.id, date, startMin, name, phone, pax, notes, website })
+      const r = await createBookingAction({ roomId: room.id, packageId: pkg.id, date, startMin, name, phone, pax, notes, website })
       if (r.ok) {
         setDone(r.data)
         sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -159,32 +168,55 @@ export default function BookingFlow({ settings, room, packages, today, initial =
                 {step === 1 && (
                   <div>
                     <h3 className="font-display text-2xl font-bold">Pilih ruangan</h3>
-                    <ul className="mt-5 space-y-3">
-                      {/* Sekarang baru ada satu ruangan. Daftar ini siap menampung lebih banyak. */}
-                      {[room].map((r) => (
-                        <li key={r.id} className="flex flex-col overflow-hidden rounded-2xl border border-grape bg-grape-50 sm:flex-row">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={settings.photos?.[0] || '/images/room-1.jpg'} alt={r.name} className="aspect-[16/9] w-full object-cover sm:aspect-auto sm:w-48" />
-                          <div className="relative min-w-0 flex-1 p-4 pr-12">
-                            <p className="font-display text-xl font-bold">{r.name}</p>
-                            {r.description && <p className="mt-1 text-sm text-ink-700">{r.description}</p>}
-                            <ul className="mt-3 flex flex-wrap gap-1.5">
-                              {r.features.map((f) => {
-                                const Icon = featureIcon(f)
-                                return (
-                                  <li key={f} className="flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-2.5 py-1 text-xs font-bold">
-                                    <Icon size={14} className="text-grape" /> {f}
-                                  </li>
-                                )
-                              })}
-                            </ul>
-                            <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-ink-500"><IconUsers size={14} /> Muat sampai {r.capacity} orang</p>
-                            <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-grape text-white" aria-label="Dipilih">
-                              <IconCheck size={14} strokeWidth={3} />
-                            </span>
-                          </div>
-                        </li>
-                      ))}
+                    <ul className="mt-5 space-y-3" role="radiogroup" aria-label="Ruangan">
+                      {rooms.map((r) => {
+                        const sel = r.id === room.id
+                        return (
+                          <li key={r.id}>
+                            <button
+                              type="button"
+                              role="radio"
+                              aria-checked={sel}
+                              onClick={() => {
+                                setRoomId(r.id)
+                                setStartMin(null)
+                                if (!packagesForRoom(allPackages, r.id).some((p) => p.id === pkgId)) setPkgId('')
+                              }}
+                              className={`flex w-full flex-col overflow-hidden rounded-2xl border text-left transition sm:flex-row ${sel ? 'border-grape bg-grape-50' : 'border-ink-200 bg-white hover:border-grape'}`}
+                            >
+                              {r.photos[0] ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={r.photos[0]} alt={r.name} className="aspect-[16/9] w-full object-cover sm:aspect-auto sm:w-48" />
+                              ) : (
+                                <span aria-hidden="true" className="block aspect-[16/9] w-full bg-gradient-to-br from-grape-600 via-grape to-ink sm:aspect-auto sm:w-48" />
+                              )}
+                              <span className="relative block min-w-0 flex-1 p-4 pr-12">
+                                <span className="block font-display text-xl font-bold">{r.name}</span>
+                                {r.description && <span className="mt-1 block text-sm text-ink-700">{r.description}</span>}
+                                <span className="mt-3 flex flex-wrap gap-1.5">
+                                  {r.features.map((f) => {
+                                    const Icon = featureIcon(f)
+                                    return (
+                                      <span key={f} className="flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-2.5 py-1 text-xs font-bold">
+                                        <Icon size={14} className="text-grape" /> {f}
+                                      </span>
+                                    )
+                                  })}
+                                </span>
+                                <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-ink-500">
+                                  <span className="flex items-center gap-1.5"><IconUsers size={14} /> Muat sampai {r.capacity} orang</span>
+                                  <span>Mulai {rupiah(r.from_price)}</span>
+                                </span>
+                                {sel && (
+                                  <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-grape text-white" aria-hidden="true">
+                                    <IconCheck size={14} strokeWidth={3} />
+                                  </span>
+                                )}
+                              </span>
+                            </button>
+                          </li>
+                        )
+                      })}
                     </ul>
 
                     <h3 className="mt-10 font-display text-2xl font-bold">Mau main berapa lama?</h3>
@@ -430,7 +462,7 @@ function Summary({ room, pkg, date, startMin, endMin, today, pax, step, done }: 
 }
 
 function Success({ data, settings, onAgain }: { data: BookingSummary; settings: Settings; onAgain: () => void }) {
-  const msg = `Halo ${settings.brand_name}, saya sudah booking. Kode ${data.code}, ${dateLong(data.date)} jam ${timeRange(data.start_min, data.end_min)} (${data.package_name}), atas nama ${data.customer_name}.`
+  const msg = `Halo ${settings.brand_name}, saya sudah booking. Kode ${data.code}, ${dateLong(data.date)} jam ${timeRange(data.start_min, data.end_min)} (${data.room_name}, ${data.package_name}), atas nama ${data.customer_name}.`
   return (
     <div className="pop text-center sm:text-left">
       <div className="mx-auto grid h-14 w-14 place-items-center rounded-full border border-ink-200 bg-mint-100 text-ink shadow-sticker-sm sm:mx-0">
@@ -443,7 +475,7 @@ function Success({ data, settings, onAgain }: { data: BookingSummary; settings: 
         <p className="font-display text-5xl font-bold tracking-[0.12em]" data-testid="booking-code">{data.code}</p>
       </div>
       <p className="mt-5 font-bold">{dateLong(data.date)} · {timeRange(data.start_min, data.end_min)}</p>
-      <p className="text-ink-700">{data.package_name} · {data.pax} orang · {rupiah(data.price)}, bayar di tempat</p>
+      <p className="text-ink-700">{data.room_name} · {data.package_name} · {data.pax} orang · {rupiah(data.price)}, bayar di tempat</p>
       <div className="mt-7 flex flex-wrap justify-center gap-3 sm:justify-start">
         {settings.whatsapp && (
           <a className="btn-primary" href={waLink(settings.whatsapp, msg)} target="_blank" rel="noopener noreferrer">
