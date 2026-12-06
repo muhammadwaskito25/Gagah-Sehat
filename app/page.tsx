@@ -1,6 +1,5 @@
 import Link from 'next/link'
-import RoomShowcase from '@/components/customer/RoomShowcase'
-import TodaySlots, { type PickSlot } from '@/components/customer/TodaySlots'
+import RoomShowcase, { type RoomToday } from '@/components/customer/RoomShowcase'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
 import { ComingSoon, SetupProblem } from '@/components/SetupProblem'
@@ -22,24 +21,19 @@ export default async function HomePage() {
   const { settings, rooms, packages, today } = info
   if (rooms.length === 0) return <ComingSoon name={settings.brand_name} whatsapp={settings.whatsapp} />
 
-  // Jam kosong hari ini: tiap ruangan dihitung dengan paket terpendeknya, lalu digabung.
-  // Satu jam dianggap kosong kalau minimal satu ruangan kosong, dan klik membawa ke ruangan itu.
-  const quick = shortestOf(packages)!
-  const merged = new Map<number, PickSlot>()
+  // Jam kosong hari ini per ruangan, dihitung dengan paket terpendek yang berlaku di ruangan itu.
+  const availability: Record<string, RoomToday> = {}
+  const closed = isClosedDay(settings, today)
   try {
     const store = await getStore()
     for (const r of rooms) {
       const pkg = shortestOf(packagesForRoom(packages, r.id))!
-      for (const s of await slotsFor(store, settings, r, pkg, today)) {
-        const cur = merged.get(s.start_min)
-        if (!cur || (!cur.available && s.available)) merged.set(s.start_min, { ...s, roomId: r.id, packageId: pkg.id })
-      }
+      const slots = await slotsFor(store, settings, r, pkg, today)
+      availability[r.id] = { packageId: pkg.id, closed, times: slots.filter((s) => s.available).map((s) => ({ start_min: s.start_min, label: s.label })) }
     }
   } catch (e) {
     return <SetupProblem message={e instanceof Error ? e.message : String(e)} />
   }
-  const slots = [...merged.values()].sort((a, b) => a.start_min - b.start_min)
-  const closedToday = isClosedDay(settings, today)
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -56,12 +50,8 @@ export default async function HomePage() {
           <Link href="/booking" className="btn-primary mt-8 !px-12 !py-4 !text-xl">Book <IconArrow size={20} /></Link>
         </section>
 
-        <section className="mx-auto max-w-md px-5 pb-10 text-left">
-          <TodaySlots slots={slots} packageName={quick.name} durationMins={quick.duration_mins} today={today} closedToday={closedToday} />
-        </section>
-
         <section className="mx-auto max-w-3xl px-5">
-          <RoomShowcase rooms={rooms} />
+          <RoomShowcase rooms={rooms} today={today} availability={availability} />
         </section>
       </main>
 
