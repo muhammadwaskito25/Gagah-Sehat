@@ -31,6 +31,7 @@ export default function BookingFlow({ settings, room, packages, today, initial =
   const [startMin, setStartMin] = useState<number | null>(initial?.startMin ?? null)
   const [slots, setSlots] = useState<Slot[] | null>(null)
   const [slotError, setSlotError] = useState('')
+  const [fits, setFits] = useState<Record<string, boolean> | null>(null) // durasi mana yang muat di jam terpilih
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [pax, setPax] = useState(2)
@@ -62,6 +63,24 @@ export default function BookingFlow({ settings, room, packages, today, initial =
   useEffect(() => {
     if (step >= 2 && pkgId) void loadSlots(date, pkgId)
   }, [step, pkgId, date, loadSlots])
+
+  // Langkah 3: cek durasi mana saja yang masih muat di jam yang dipilih, supaya durasi bisa ditambah di sini.
+  useEffect(() => {
+    if (step !== 3 || startMin === null) return
+    let alive = true
+    setFits(null)
+    void Promise.all(
+      packages.map(async (p) => {
+        const r = await getSlotsAction(date, p.id)
+        return [p.id, r.ok && r.data.slots.some((sl) => sl.start_min === startMin && sl.available)] as const
+      }),
+    ).then((entries) => {
+      if (alive) setFits(Object.fromEntries(entries))
+    })
+    return () => {
+      alive = false
+    }
+  }, [step, date, startMin, packages])
 
   const chosenSlot = slots?.find((s) => s.start_min === startMin && s.available) ?? null
   const endMin = chosenSlot?.end_min ?? (startMin !== null && pkg ? startMin + pkg.duration_mins : null)
@@ -292,6 +311,40 @@ export default function BookingFlow({ settings, room, packages, today, initial =
                     }}
                   >
                     <h3 className="font-display text-2xl font-bold">Terakhir, data kamu</h3>
+
+                    <div className="mt-5">
+                      <span className="label">Durasi</span>
+                      <div className="grid grid-cols-[repeat(auto-fit,minmax(96px,1fr))] gap-2" role="radiogroup" aria-label="Durasi main">
+                        {packages.map((p) => {
+                          const sel = p.id === pkgId
+                          const ok = fits ? fits[p.id] !== false : true
+                          return (
+                            <button
+                              key={p.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={sel}
+                              disabled={!sel && !ok}
+                              onClick={() => {
+                                setPkgId(p.id)
+                                setError('')
+                              }}
+                              className={`rounded-xl border px-2 py-2.5 text-center transition ${
+                                sel ? 'border-grape bg-grape text-white' : ok ? 'border-ink-200 bg-white hover:border-grape' : 'border-transparent bg-ink-100 text-ink-300'
+                              }`}
+                            >
+                              <span className="block font-display text-lg font-bold leading-tight">{p.name}</span>
+                              <span className={`block text-xs font-semibold ${sel ? 'text-white/80' : ok ? 'text-ink-500' : 'text-ink-300'}`}>{ok || sel ? rupiah(p.price) : 'Tidak muat'}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                      {startMin !== null && endMin !== null && (
+                        <p className="mt-2 text-sm text-ink-700">
+                          Main {timeRange(startMin, endMin)}. Mau lebih lama? Pilih durasi di atas. Yang abu-abu bentrok dengan booking lain.
+                        </p>
+                      )}
+                    </div>
                     <div className="mt-5 grid gap-4 sm:grid-cols-2">
                       <div>
                         <label className="label" htmlFor="nama">Nama</label>
