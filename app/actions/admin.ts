@@ -219,7 +219,7 @@ export async function saveStaffAction(input: { id?: string; username: string; na
       await store.updateStaff(input.id, { name, role: input.role, is_active: input.is_active, ...(pw ? { password_hash: hashPasswordSync(pw) } : {}) })
     } else {
       const username = String(input.username ?? '').trim().toLowerCase()
-      if (!/^[a-z0-9._-]{3,24}$/.test(username)) throw new UserError('Username 3–24 karakter: huruf kecil, angka, titik, strip.')
+      if (!/^[a-z0-9._@-]{3,40}$/.test(username)) throw new UserError('Username 3–40 karakter, boleh huruf, angka, titik, strip, atau @.')
       if (pw.length < 6) throw new UserError('Password minimal 6 karakter.')
       await store.insertStaff({ username, name, role: input.role, password_hash: hashPasswordSync(pw), is_active: true })
     }

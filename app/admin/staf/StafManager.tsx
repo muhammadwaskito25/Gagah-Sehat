@@ -54,7 +54,7 @@ function StafModal({ d: init, onClose, onSaved }: { d: Draft; onClose: () => voi
         })
       }}>
         <div><label className="label" htmlFor="sn">Nama</label><input id="sn" className="field" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} maxLength={40} required /></div>
-        <div><label className="label" htmlFor="su">Username</label><input id="su" className="field" value={d.username} onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase() })} disabled={!!d.id} autoCapitalize="none" required /></div>
+        <div><label className="label" htmlFor="su">Username</label><input id="su" className="field" value={d.username} onChange={(e) => setD({ ...d, username: e.target.value.toLowerCase() })} disabled={!!d.id} autoCapitalize="none" placeholder="contoh: riska" required /><p className="mt-1 text-xs text-ink-500">Huruf kecil, angka, titik, strip, atau @.</p></div>
         <div>
           <label className="label" htmlFor="sr">Peran</label>
           <select id="sr" className="field" value={d.role} onChange={(e) => setD({ ...d, role: e.target.value as Role })}>
@@ -62,7 +62,7 @@ function StafModal({ d: init, onClose, onSaved }: { d: Draft; onClose: () => voi
             <option value="admin">Admin (semua akses)</option>
           </select>
         </div>
-        <div><label className="label" htmlFor="sp">{d.id ? 'Password baru (kosongkan jika tidak diganti)' : 'Password'}</label><input id="sp" type="password" className="field" value={d.password} onChange={(e) => setD({ ...d, password: e.target.value })} autoComplete="new-password" minLength={6} required={!d.id} /></div>
+        <div><label className="label" htmlFor="sp">{d.id ? 'Password baru (kosongkan jika tidak diganti)' : 'Password'}</label><input id="sp" type="password" className="field" value={d.password} onChange={(e) => setD({ ...d, password: e.target.value })} autoComplete="new-password" minLength={6} required={!d.id} />{!d.id && <p className="mt-1 text-xs text-ink-500">Minimal 6 karakter. Huruf dan angka saja sudah cukup.</p>}</div>
         {d.id && <label className="flex items-center gap-3 font-semibold"><input type="checkbox" className="h-5 w-5 accent-grape" checked={d.is_active} onChange={(e) => setD({ ...d, is_active: e.target.checked })} /> Akun aktif</label>}
         {err && <p role="alert" className="rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{err}</p>}
         <button className="btn-primary w-full" disabled={pending}>{pending ? 'Menyimpan…' : 'Simpan'}</button>
