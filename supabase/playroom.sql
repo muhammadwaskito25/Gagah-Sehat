@@ -1,4 +1,4 @@
--- Playroom booking: skema database. Jalankan SEKALI di Supabase > SQL Editor (project BARU, bukan project app gym).
+-- Playroom booking: skema database. Jalankan SEKALI di Supabase > SQL Editor (aman di project yang sudah dipakai app lain, karena semua tabel berawalan pr_).
 -- Semua tabel memakai prefix pr_ dan dikunci dengan RLS (tanpa policy): hanya server (service role) yang bisa membaca/menulis.
 
 create extension if not exists btree_gist;

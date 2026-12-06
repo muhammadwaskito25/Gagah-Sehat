@@ -1,4 +1,4 @@
-# Ruang Main — booking private room / rental PS
+# Playroom — booking private room / rental PS
 
 Aplikasi booking untuk satu private space (TV 55", PS5, karaoke, board games). Tiga sisi dalam satu app:
 
@@ -20,7 +20,7 @@ Login demo: `admin` / `admin123` dan `kasir` / `kasir123`. Data hilang tiap serv
 
 ## Pasang untuk produksi
 
-1. Buat project Supabase **baru** (jangan pakai project aplikasi gym lama).
+1. Buat project Supabase (atau pakai yang sudah ada, tabelnya berawalan `pr_` jadi tidak bentrok).
 2. SQL Editor → jalankan seluruh isi `supabase/playroom.sql`.
 3. Isi environment variable (Vercel → Settings → Environment Variables):
 
@@ -51,5 +51,5 @@ supabase/       playroom.sql
 
 ## Catatan
 
-- Nama "Ruang Main", harga paket, dan jam buka bawaan hanyalah contoh. Ubah di admin.
-- Ikon PWA di `public/icon-*.png` masih ikon lama, ganti dengan logo tempat.
+- Nama "Playroom", harga paket, dan jam buka bawaan hanyalah contoh. Ubah di admin.
+- Ikon PWA di `public/icon-*.png` adalah logo bawaan, ganti dengan logo tempatmu.

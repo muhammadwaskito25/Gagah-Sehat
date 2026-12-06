@@ -4,7 +4,7 @@ import { getPublicInfo } from '@/lib/server/booking'
 export const dynamic = 'force-dynamic'
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  let name = 'Ruang Main'
+  let name = 'Playroom'
   try {
     name = (await getPublicInfo()).settings.brand_name
   } catch {

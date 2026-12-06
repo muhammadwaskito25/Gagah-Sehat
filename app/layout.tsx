@@ -7,7 +7,7 @@ const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-disp
 const body = Figtree({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
 
 export async function generateMetadata(): Promise<Metadata> {
-  let name = 'Ruang Main'
+  let name = 'Playroom'
   let tagline = 'Private room buat main bareng'
   try {
     const { settings } = await getPublicInfo()

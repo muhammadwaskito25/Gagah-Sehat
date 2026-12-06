@@ -13,7 +13,13 @@ export const dynamic = 'force-dynamic'
 const TILE_TINTS = ['bg-grape-100', 'bg-mint-100', 'bg-bubblegum-100', 'bg-lemon-100', 'bg-tangerine-100']
 
 export default async function HomePage() {
-  const { settings, room, packages, today } = await getPublicInfo()
+  let info: Awaited<ReturnType<typeof getPublicInfo>>
+  try {
+    info = await getPublicInfo()
+  } catch (e) {
+    return <SetupProblem message={e instanceof Error ? e.message : String(e)} />
+  }
+  const { settings, room, packages, today } = info
 
   if (!room || packages.length === 0) {
     return (
@@ -34,8 +40,12 @@ export default async function HomePage() {
 
   // Jam kosong hari ini ditampilkan untuk paket terpendek.
   const quick = [...packages].sort((a, b) => a.duration_mins - b.duration_mins)[0]
-  const store = await getStore()
-  const slots = await slotsFor(store, settings, room, quick, today)
+  let slots: Awaited<ReturnType<typeof slotsFor>> = []
+  try {
+    slots = await slotsFor(await getStore(), settings, room, quick, today)
+  } catch (e) {
+    return <SetupProblem message={e instanceof Error ? e.message : String(e)} />
+  }
   const closedToday = isClosedDay(settings, today)
 
   const hours = Array.from({ length: 7 }, (_, i) => {
@@ -141,5 +151,33 @@ export default async function HomePage() {
         </div>
       </footer>
     </div>
+  )
+}
+
+/** Tampil saat server belum bisa membaca database: menunjukkan apa yang kurang, tanpa membocorkan nilai rahasia. */
+function SetupProblem({ message }: { message: string }) {
+  const env: [string, boolean][] = [
+    ['SUPABASE_URL (atau NEXT_PUBLIC_SUPABASE_URL)', !!(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)],
+    ['SUPABASE_SERVICE_ROLE_KEY', !!process.env.SUPABASE_SERVICE_ROLE_KEY],
+    ['SESSION_SECRET (min. 16 karakter)', (process.env.SESSION_SECRET ?? '').length >= 16],
+    ['ADMIN_USERNAME', !!process.env.ADMIN_USERNAME],
+    ['ADMIN_PASSWORD', !!process.env.ADMIN_PASSWORD],
+  ]
+  return (
+    <main className="grid min-h-screen place-items-center px-5 py-10">
+      <div className="w-full max-w-lg rounded-chunk border-2 border-ink bg-white p-6 shadow-sticker">
+        <h1 className="font-display text-2xl font-extrabold">Database belum siap</h1>
+        <p className="mt-2 rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{message}</p>
+        <ul className="mt-4 space-y-1.5 text-sm">
+          {env.map(([k, v]) => (
+            <li key={k} className="flex items-center gap-2 font-semibold">
+              <span className={`grid h-5 w-5 place-items-center rounded-full text-xs font-extrabold ${v ? 'bg-mint text-ink' : 'bg-danger text-white'}`}>{v ? '✓' : '!'}</span>
+              {k}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-sm text-ink-700">Tanda ! berarti variabel itu belum terbaca untuk environment deployment ini (Production atau Preview). Kalau semuanya ✓ tetapi pesan di atas menyebut tabel tidak ditemukan, jalankan <code>supabase/playroom.sql</code> di project Supabase yang sama dengan URL di atas.</p>
+      </div>
+    </main>
   )
 }
