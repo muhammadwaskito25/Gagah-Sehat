@@ -1,0 +1,228 @@
+'use server'
+
+import { requireStaffAction } from '@/lib/server/auth'
+import { isDateString } from '@/lib/server/booking'
+import { hashPasswordSync } from '@/lib/server/password'
+import { getStore } from '@/lib/server/store'
+import { addDays, dowOf, hhmmToMin, nowIn } from '@/lib/slots'
+import { ACTIVE_STATUSES, bookingTotal, type Booking, type DayHours, type PayMethod, type Pkg, type PublicStaff, type Role, type Room, type Settings } from '@/lib/types'
+import { guard, UserError, type Res } from './common'
+
+/* ───────────── Laporan & dashboard ───────────── */
+
+export interface DayStat {
+  date: string
+  revenue: number
+  bookings: number
+  booked_mins: number
+  open_mins: number
+}
+export interface Report {
+  from: string
+  to: string
+  revenue: number
+  paid_count: number
+  by_method: Record<PayMethod, number>
+  by_source: { online: number; walkin: number }
+  by_status: Record<string, number>
+  days: DayStat[]
+  top_packages: { name: string; count: number; revenue: number }[]
+  unpaid_done: number // sesi selesai tapi belum tercatat bayar
+  bookings: Booking[]
+}
+
+const dayOpenMins = (s: Settings, date: string): number => {
+  const h = s.hours[String(dowOf(date))]
+  if (!h?.open || s.closed_dates.includes(date)) return 0
+  return Math.max(0, Math.min(hhmmToMin(h.to), 1440) - hhmmToMin(h.from))
+}
+
+export async function reportAction(from: string, to: string): Promise<Res<Report>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    if (!isDateString(from) || !isDateString(to) || from > to) throw new UserError('Rentang tanggal tidak valid.')
+    const store = await getStore()
+    const settings = await store.getSettings()
+    const all = await store.bookingsBetween(from, to)
+
+    const by_method: Record<PayMethod, number> = { cash: 0, qris: 0, debit: 0, transfer: 0 }
+    const by_source = { online: 0, walkin: 0 }
+    const by_status: Record<string, number> = {}
+    const pk = new Map<string, { count: number; revenue: number }>()
+    const dayMap = new Map<string, DayStat>()
+    for (let d = from, i = 0; d <= to && i < 400; d = addDays(d, 1), i++) {
+      dayMap.set(d, { date: d, revenue: 0, bookings: 0, booked_mins: 0, open_mins: dayOpenMins(settings, d) })
+    }
+    let revenue = 0
+    let paid_count = 0
+    let unpaid_done = 0
+    for (const b of all) {
+      by_status[b.status] = (by_status[b.status] ?? 0) + 1
+      const ds = dayMap.get(b.date)
+      if (ACTIVE_STATUSES.includes(b.status) || b.status === 'done') {
+        by_source[b.source]++
+        if (ds) {
+          ds.bookings++
+          ds.booked_mins += b.end_min - b.start_min
+        }
+      }
+      if (b.paid) {
+        const amt = b.paid_amount || bookingTotal(b)
+        revenue += amt
+        paid_count++
+        if (b.pay_method) by_method[b.pay_method] += amt
+        if (ds) ds.revenue += amt
+        const e = pk.get(b.package_name) ?? { count: 0, revenue: 0 }
+        e.count++
+        e.revenue += amt
+        pk.set(b.package_name, e)
+      } else if (b.status === 'done') unpaid_done++
+    }
+    return {
+      from, to, revenue, paid_count, by_method, by_source, by_status,
+      days: [...dayMap.values()],
+      top_packages: [...pk.entries()].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.revenue - a.revenue),
+      unpaid_done,
+      bookings: all,
+    }
+  })
+}
+
+export async function todayAction(): Promise<Res<string>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    return nowIn((await (await getStore()).getSettings()).timezone).date
+  })
+}
+
+/* ───────────── Paket & ruangan ───────────── */
+
+export async function listPackagesAdminAction(): Promise<Res<Pkg[]>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    return (await getStore()).listPackages()
+  })
+}
+
+export async function savePackageAction(p: Partial<Pkg> & { name: string }): Promise<Res<Pkg>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    const name = String(p.name ?? '').trim()
+    if (!name || name.length > 40) throw new UserError('Nama paket 1–40 karakter.')
+    const duration = Math.floor(Number(p.duration_mins))
+    if (!(duration >= 15 && duration <= 720)) throw new UserError('Durasi 15 menit sampai 12 jam.')
+    const price = Math.floor(Number(p.price))
+    if (!(price >= 0 && price <= 50_000_000)) throw new UserError('Harga tidak valid.')
+    return (await getStore()).savePackage({
+      id: p.id, name, description: String(p.description ?? '').slice(0, 140), duration_mins: duration, price,
+      is_active: p.is_active !== false, online_bookable: p.online_bookable !== false, sort: Math.floor(Number(p.sort)) || 1,
+    })
+  })
+}
+
+export async function deletePackageAction(id: string): Promise<Res> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    await (await getStore()).deletePackage(id)
+    return undefined
+  })
+}
+
+export async function listRoomsAdminAction(): Promise<Res<Room[]>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    return (await getStore()).listRooms()
+  })
+}
+
+export async function saveRoomAction(r: Partial<Room> & { name: string }): Promise<Res<Room>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    const name = String(r.name ?? '').trim()
+    if (!name || name.length > 40) throw new UserError('Nama ruangan 1–40 karakter.')
+    const capacity = Math.floor(Number(r.capacity))
+    if (!(capacity >= 1 && capacity <= 100)) throw new UserError('Kapasitas 1–100 orang.')
+    const features = (r.features ?? []).map((f) => String(f).trim()).filter(Boolean).slice(0, 12)
+    return (await getStore()).saveRoom({ id: r.id, name, description: String(r.description ?? '').slice(0, 300), features, capacity, is_active: r.is_active !== false, sort: Math.floor(Number(r.sort)) || 1 })
+  })
+}
+
+/* ───────────── Pengaturan ───────────── */
+
+export async function getSettingsAdminAction(): Promise<Res<Settings>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    return (await getStore()).getSettings()
+  })
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$|^24:00$/
+export async function saveSettingsAction(s: Settings): Promise<Res<Settings>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    const brand = String(s.brand_name ?? '').trim()
+    if (!brand || brand.length > 40) throw new UserError('Nama tempat 1–40 karakter.')
+    const hours: Record<string, DayHours> = {}
+    for (let d = 0; d < 7; d++) {
+      const h = s.hours?.[String(d)]
+      if (!h || !HHMM.test(h.from) || !HHMM.test(h.to)) throw new UserError('Format jam buka/tutup salah.')
+      if (h.open && hhmmToMin(h.to) <= hhmmToMin(h.from)) throw new UserError('Jam tutup harus setelah jam buka.')
+      hours[String(d)] = { open: !!h.open, from: h.from, to: h.to }
+    }
+    const int = (v: unknown, lo: number, hi: number, label: string) => {
+      const n = Math.floor(Number(v))
+      if (!(n >= lo && n <= hi)) throw new UserError(`${label} harus ${lo}–${hi}.`)
+      return n
+    }
+    const tz = String(s.timezone ?? '')
+    try { new Intl.DateTimeFormat('en', { timeZone: tz }) } catch { throw new UserError('Zona waktu tidak dikenal (contoh: Asia/Jakarta).') }
+    const closed = (s.closed_dates ?? []).filter(isDateString).sort().slice(0, 200)
+    return (await getStore()).saveSettings({
+      brand_name: brand,
+      tagline: String(s.tagline ?? '').trim().slice(0, 80),
+      address: String(s.address ?? '').trim().slice(0, 200),
+      phone: String(s.phone ?? '').trim().slice(0, 30),
+      whatsapp: String(s.whatsapp ?? '').trim().slice(0, 30),
+      timezone: tz,
+      hours,
+      slot_interval_mins: [15, 30, 60].includes(Number(s.slot_interval_mins)) ? Number(s.slot_interval_mins) : 60,
+      buffer_mins: int(s.buffer_mins, 0, 120, 'Jeda bersih-bersih'),
+      min_notice_mins: int(s.min_notice_mins, 0, 1440, 'Minimal pesan sebelum mulai'),
+      max_advance_days: int(s.max_advance_days, 0, 90, 'Batas booking ke depan'),
+      cancel_before_mins: int(s.cancel_before_mins, 0, 2880, 'Batas pembatalan'),
+      max_pax: int(s.max_pax, 1, 100, 'Maksimal orang'),
+      closed_dates: closed,
+    })
+  })
+}
+
+/* ───────────── Staf ───────────── */
+
+export async function listStaffAction(): Promise<Res<PublicStaff[]>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    return (await getStore()).listStaff()
+  })
+}
+
+export async function saveStaffAction(input: { id?: string; username: string; name: string; role: Role; password?: string; is_active: boolean }): Promise<Res> {
+  return guard(async () => {
+    const me = await requireStaffAction(['admin'])
+    const store = await getStore()
+    const name = String(input.name ?? '').trim()
+    if (!name || name.length > 40) throw new UserError('Nama 1–40 karakter.')
+    if (!['admin', 'cashier'].includes(input.role)) throw new UserError('Peran tidak valid.')
+    const pw = String(input.password ?? '')
+    if (input.id) {
+      if (input.id === me.sid && (!input.is_active || input.role !== 'admin')) throw new UserError('Kamu tidak bisa menonaktifkan atau menurunkan akunmu sendiri.')
+      if (pw && pw.length < 6) throw new UserError('Password minimal 6 karakter.')
+      await store.updateStaff(input.id, { name, role: input.role, is_active: input.is_active, ...(pw ? { password_hash: hashPasswordSync(pw) } : {}) })
+    } else {
+      const username = String(input.username ?? '').trim().toLowerCase()
+      if (!/^[a-z0-9._-]{3,24}$/.test(username)) throw new UserError('Username 3–24 karakter: huruf kecil, angka, titik, strip.')
+      if (pw.length < 6) throw new UserError('Password minimal 6 karakter.')
+      await store.insertStaff({ username, name, role: input.role, password_hash: hashPasswordSync(pw), is_active: true })
+    }
+    return undefined
+  })
+}

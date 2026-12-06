@@ -1,36 +1,35 @@
 import type { Metadata, Viewport } from 'next'
-import { Barlow, Barlow_Condensed } from 'next/font/google'
+import { Bricolage_Grotesque, Figtree } from 'next/font/google'
 import './globals.css'
-import BottomNav from '@/components/BottomNav'
-import SWRegister from '@/components/SWRegister'
+import { getPublicInfo } from '@/lib/server/booking'
 
-const body = Barlow({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-body' })
-const display = Barlow_Condensed({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-display' })
+const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
+const body = Figtree({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
 
-export const metadata: Metadata = {
-  title: 'Gagah',
-  description: 'Catatan progres gym dan lari',
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Gagah' },
+export async function generateMetadata(): Promise<Metadata> {
+  let name = 'Ruang Main'
+  let tagline = 'Private room buat main bareng'
+  try {
+    const { settings } = await getPublicInfo()
+    name = settings.brand_name
+    tagline = settings.tagline || tagline
+  } catch {
+    /* database belum siap: pakai nama bawaan */
+  }
+  return {
+    title: { default: `${name} — ${tagline}`, template: `%s · ${name}` },
+    description: `Booking private room online: TV 55 inch, PS5, karaoke, dan board games. Pilih paket, pilih jam, bayar di tempat.`,
+    applicationName: name,
+    appleWebApp: { capable: true, title: name, statusBarStyle: 'default' },
+  }
 }
 
-export const viewport: Viewport = {
-  themeColor: '#08090C',
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 1,
-  viewportFit: 'cover',
-}
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#5A3CF0' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${body.variable} ${display.variable}`}>
-      <body className="min-h-dvh font-sans antialiased">
-        <main className="mx-auto max-w-md px-5 pb-28 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
-          {children}
-        </main>
-        <BottomNav />
-        <SWRegister />
-      </body>
+    <html lang="id" className={`${display.variable} ${body.variable}`}>
+      <body className="min-h-dvh font-sans">{children}</body>
     </html>
   )
 }

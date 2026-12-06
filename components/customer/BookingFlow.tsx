@@ -1,0 +1,387 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { createBookingAction, getSlotsAction, type BookingSummary } from '@/app/actions/public'
+import { IconArrow, IconCalendar, IconCheck, IconChat, IconClock, IconMinus, IconPlus, IconUsers } from '@/components/icons'
+import { dateLong, durationLabel, relativeDayLabel, rupiah, timeRange, waLink } from '@/lib/format'
+import { addDays, dowOf, isClosedDay, DAY_NAMES, minToHHMM, type Slot } from '@/lib/slots'
+import type { Pkg, Room, Settings } from '@/lib/types'
+
+export interface PickDetail {
+  packageId: string
+  date: string
+  startMin: number
+}
+export const PICK_EVENT = 'pr:pick'
+
+interface Props {
+  settings: Settings
+  room: Room
+  packages: Pkg[]
+  today: string
+}
+
+const STEPS = ['Paket', 'Waktu', 'Data kamu'] as const
+
+export default function BookingFlow({ settings, room, packages, today }: Props) {
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [pkgId, setPkgId] = useState<string>('')
+  const [date, setDate] = useState<string>(today)
+  const [startMin, setStartMin] = useState<number | null>(null)
+  const [slots, setSlots] = useState<Slot[] | null>(null)
+  const [slotError, setSlotError] = useState('')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [pax, setPax] = useState(2)
+  const [notes, setNotes] = useState('')
+  const [website, setWebsite] = useState('') // honeypot
+  const [error, setError] = useState('')
+  const [done, setDone] = useState<BookingSummary | null>(null)
+  const [pending, startTransition] = useTransition()
+  const sectionRef = useRef<HTMLElement>(null)
+
+  const pkg = packages.find((p) => p.id === pkgId) ?? null
+  const maxPax = Math.min(settings.max_pax, room.capacity)
+  const dates = useMemo(() => {
+    const n = Math.min(settings.max_advance_days, 30)
+    return Array.from({ length: n + 1 }, (_, i) => addDays(today, i))
+  }, [settings.max_advance_days, today])
+
+  const loadSlots = useCallback(async (d: string, pid: string) => {
+    setSlots(null)
+    setSlotError('')
+    const r = await getSlotsAction(d, pid)
+    if (r.ok) setSlots(r.data.slots)
+    else {
+      setSlots([])
+      setSlotError(r.error)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (step >= 2 && pkgId) void loadSlots(date, pkgId)
+  }, [step, pkgId, date, loadSlots])
+
+  // Klik jam dari kartu "Kosong hari ini" di bagian atas
+  useEffect(() => {
+    const onPick = (e: Event) => {
+      const d = (e as CustomEvent<PickDetail>).detail
+      setDone(null)
+      setPkgId(d.packageId)
+      setDate(d.date)
+      setStartMin(d.startMin)
+      setStep(3)
+      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    window.addEventListener(PICK_EVENT, onPick)
+    return () => window.removeEventListener(PICK_EVENT, onPick)
+  }, [])
+
+  const chosenSlot = slots?.find((s) => s.start_min === startMin && s.available) ?? null
+  const endMin = chosenSlot?.end_min ?? (startMin !== null && pkg ? startMin + pkg.duration_mins : null)
+
+  const submit = () => {
+    setError('')
+    if (!pkg || startMin === null) return
+    startTransition(async () => {
+      const r = await createBookingAction({ packageId: pkg.id, date, startMin, name, phone, pax, notes, website })
+      if (r.ok) {
+        setDone(r.data)
+        sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      } else {
+        setError(r.error)
+        void loadSlots(date, pkg.id) // jam mungkin baru saja diambil
+      }
+    })
+  }
+
+  const reset = () => {
+    setDone(null)
+    setStep(1)
+    setPkgId('')
+    setStartMin(null)
+    setSlots(null)
+    setNotes('')
+    setError('')
+  }
+
+  const canNext2 = !!pkg
+  const canNext3 = !!pkg && startMin !== null && !!chosenSlot
+
+  return (
+    <section id="pesan" ref={sectionRef} className="scroll-mt-6">
+      <div className="mx-auto max-w-6xl px-5">
+        <div className="mb-8 max-w-2xl">
+          <h2 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Pesan ruangannya</h2>
+          <p className="mt-3 text-lg text-ink-700">Tiga langkah singkat. Tidak perlu bayar sekarang, cukup bayar di kasir saat datang.</p>
+        </div>
+
+        <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px]">
+          <div className="rounded-chunk border-2 border-ink bg-white p-5 shadow-sticker sm:p-8">
+            {done ? (
+              <Success data={done} settings={settings} onAgain={reset} />
+            ) : (
+              <>
+                <ol className="mb-8 flex flex-wrap gap-2" aria-label="Langkah booking">
+                  {STEPS.map((label, i) => {
+                    const n = (i + 1) as 1 | 2 | 3
+                    const active = step === n
+                    const complete = step > n
+                    return (
+                      <li key={label}>
+                        <button
+                          type="button"
+                          disabled={n > step && !(n === 2 && canNext2) && !(n === 3 && canNext3)}
+                          onClick={() => setStep(n)}
+                          aria-current={active ? 'step' : undefined}
+                          className={`flex items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold transition ${
+                            active ? 'border-ink bg-lemon text-ink' : complete ? 'border-ink-200 bg-grape-50 text-grape' : 'border-ink-200 text-ink-500'
+                          } disabled:opacity-60`}
+                        >
+                          <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${active ? 'bg-ink text-white' : complete ? 'bg-grape text-white' : 'bg-ink-100'}`}>
+                            {complete ? <IconCheck size={12} strokeWidth={3} /> : n}
+                          </span>
+                          {label}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ol>
+
+                {step === 1 && (
+                  <div>
+                    <h3 className="font-display text-2xl font-bold">Mau main berapa lama?</h3>
+                    <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                      {packages.map((p, i) => {
+                        const sel = p.id === pkgId
+                        const tint = ['bg-mint-100', 'bg-bubblegum-100', 'bg-lemon-100', 'bg-grape-50'][i % 4]
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              setPkgId(p.id)
+                              setStartMin(null)
+                            }}
+                            aria-pressed={sel}
+                            className={`group relative rounded-2xl border-2 p-4 text-left transition ${sel ? 'border-ink bg-grape text-white shadow-sticker-sm' : `border-ink-200 ${tint} hover:border-ink`}`}
+                          >
+                            <div className={`flex items-center gap-1.5 text-xs font-bold ${sel ? 'text-white/80' : 'text-ink-500'}`}>
+                              <IconClock size={14} /> {durationLabel(p.duration_mins)}
+                            </div>
+                            <div className="mt-3 font-display text-2xl font-extrabold">{p.name}</div>
+                            <div className="mt-1 text-lg font-bold">{rupiah(p.price)}</div>
+                            {p.description && <p className={`mt-2 text-sm ${sel ? 'text-white/80' : 'text-ink-700'}`}>{p.description}</p>}
+                            {sel && (
+                              <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-lemon text-ink">
+                                <IconCheck size={14} strokeWidth={3} />
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {packages.length === 0 && <p className="mt-4 rounded-xl bg-lemon-100 p-4 text-sm font-semibold">Paket belum tersedia untuk dibooking online. Hubungi kami lewat WhatsApp.</p>}
+                    <div className="mt-8 flex justify-end">
+                      <button type="button" className="btn-primary" disabled={!canNext2} onClick={() => setStep(2)}>
+                        Pilih waktu <IconArrow size={18} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {step === 2 && pkg && (
+                  <div>
+                    <h3 className="font-display text-2xl font-bold">Kapan kamu mau datang?</h3>
+                    <div className="-mx-5 mt-5 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0" role="radiogroup" aria-label="Tanggal">
+                      <div className="flex gap-2">
+                        {dates.map((d) => {
+                          const closed = isClosedDay(settings, d)
+                          const sel = d === date
+                          const [, mo, dd] = d.split('-').map(Number)
+                          return (
+                            <button
+                              key={d}
+                              type="button"
+                              role="radio"
+                              aria-checked={sel}
+                              disabled={closed}
+                              onClick={() => {
+                                setDate(d)
+                                setStartMin(null)
+                              }}
+                              className={`flex w-[68px] shrink-0 flex-col items-center rounded-2xl border-2 py-2.5 transition ${
+                                sel ? 'border-ink bg-grape text-white shadow-sticker-sm' : closed ? 'border-dashed border-ink-200 text-ink-300' : 'border-ink-200 hover:border-ink'
+                              }`}
+                            >
+                              <span className={`text-[11px] font-bold ${sel ? 'text-white/80' : 'text-ink-500'}`}>{d === today ? 'Hari ini' : DAY_NAMES[dowOf(d)].slice(0, 3)}</span>
+                              <span className="font-display text-2xl font-extrabold leading-none">{dd}</span>
+                              <span className={`text-[11px] ${sel ? 'text-white/80' : 'text-ink-500'}`}>{closed ? 'Tutup' : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][mo - 1]}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <p className="mb-3 mt-6 text-sm font-bold text-ink-700">
+                      Jam mulai untuk paket {pkg.name} · {relativeDayLabel(date, today)}
+                    </p>
+                    {slots === null ? (
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-busy="true">
+                        {Array.from({ length: 8 }).map((_, i) => (
+                          <div key={i} className="h-[62px] animate-pulse rounded-xl bg-ink-100" />
+                        ))}
+                      </div>
+                    ) : slots.length === 0 ? (
+                      <p className="rounded-xl bg-ink-100 p-4 text-sm font-semibold text-ink-700">{slotError || 'Tidak ada jam pada hari ini (tutup atau di luar batas booking). Coba tanggal lain.'}</p>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Jam mulai">
+                        {slots.map((s) => {
+                          const sel = s.start_min === startMin
+                          return (
+                            <button
+                              key={s.start_min}
+                              type="button"
+                              role="radio"
+                              aria-checked={sel}
+                              disabled={!s.available}
+                              onClick={() => setStartMin(s.start_min)}
+                              className={`rounded-xl border-2 px-2 py-2.5 text-center transition ${
+                                sel ? 'border-ink bg-grape text-white shadow-sticker-sm' : s.available ? 'border-ink-200 hover:border-grape hover:bg-grape-50' : 'border-transparent bg-ink-100 text-ink-300 line-through'
+                              }`}
+                            >
+                              <div className="font-display text-lg font-extrabold leading-tight">{s.label}</div>
+                              <div className={`text-[11px] ${sel ? 'text-white/80' : ''}`}>s/d {minToHHMM(s.end_min)}</div>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                    <div className="mt-8 flex items-center justify-between">
+                      <button type="button" className="btn-ghost" onClick={() => setStep(1)}>Kembali</button>
+                      <button type="button" className="btn-primary" disabled={!canNext3} onClick={() => setStep(3)}>
+                        Isi data <IconArrow size={18} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {step === 3 && pkg && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      submit()
+                    }}
+                  >
+                    <h3 className="font-display text-2xl font-bold">Terakhir, data kamu</h3>
+                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="label" htmlFor="nama">Nama</label>
+                        <input id="nama" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama kamu" autoComplete="name" maxLength={60} required />
+                      </div>
+                      <div>
+                        <label className="label" htmlFor="wa">Nomor WhatsApp</label>
+                        <input id="wa" className="field" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="08123456789" inputMode="tel" autoComplete="tel" required />
+                      </div>
+                      <div>
+                        <span className="label">Jumlah orang</span>
+                        <div className="flex items-center gap-3">
+                          <button type="button" className="btn-soft !p-3" onClick={() => setPax((p) => Math.max(1, p - 1))} aria-label="Kurangi"><IconMinus size={18} /></button>
+                          <span className="min-w-8 text-center font-display text-2xl font-extrabold" aria-live="polite">{pax}</span>
+                          <button type="button" className="btn-soft !p-3" onClick={() => setPax((p) => Math.min(maxPax, p + 1))} aria-label="Tambah"><IconPlus size={18} /></button>
+                          <span className="text-xs text-ink-500">maks. {maxPax}</span>
+                        </div>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="label" htmlFor="cat">Catatan <span className="font-normal text-ink-500">(boleh dikosongkan)</span></label>
+                        <textarea id="cat" className="field min-h-[84px]" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={200} placeholder="Misalnya: ulang tahun, mau dekor sederhana" />
+                      </div>
+                      <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={website} onChange={(e) => setWebsite(e.target.value)} name="website" />
+                    </div>
+
+                    {error && <p role="alert" className="mt-5 rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{error}</p>}
+
+                    <div className="mt-8 flex items-center justify-between">
+                      <button type="button" className="btn-ghost" onClick={() => setStep(2)}>Kembali</button>
+                      <button type="submit" className="btn-primary" disabled={pending || !name.trim() || !phone.trim()}>
+                        {pending ? 'Memproses…' : 'Konfirmasi booking'} <IconCheck size={18} />
+                      </button>
+                    </div>
+                    <p className="mt-4 text-sm text-ink-500">Bayar di tempat. Booking bisa dibatalkan sampai {settings.cancel_before_mins >= 60 ? `${settings.cancel_before_mins / 60} jam` : `${settings.cancel_before_mins} menit`} sebelum mulai.</p>
+                  </form>
+                )}
+              </>
+            )}
+          </div>
+
+          <Summary room={room} pkg={pkg} date={date} startMin={startMin} endMin={endMin} today={today} pax={pax} step={step} done={!!done} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Summary({ room, pkg, date, startMin, endMin, today, pax, step, done }: { room: Room; pkg: Pkg | null; date: string; startMin: number | null; endMin: number | null; today: string; pax: number; step: number; done: boolean }) {
+  const rows: { icon: React.ReactNode; label: string; value: string | null }[] = [
+    { icon: <IconClock size={16} />, label: 'Paket', value: pkg ? `${pkg.name} · ${durationLabel(pkg.duration_mins)}` : null },
+    { icon: <IconCalendar size={16} />, label: 'Tanggal', value: pkg && step >= 2 ? dateLong(date) : null },
+    { icon: <IconClock size={16} />, label: 'Jam', value: startMin !== null && endMin !== null ? timeRange(startMin, endMin) : null },
+    { icon: <IconUsers size={16} />, label: 'Orang', value: step >= 3 ? `${pax} orang` : null },
+  ]
+  return (
+    <aside className="lg:sticky lg:top-6" aria-label="Ringkasan booking" style={{ filter: 'drop-shadow(4px 4px 0 #16123A)' }}>
+      <div className="ticket overflow-hidden border-2 border-ink bg-lemon">
+        <div className="p-6">
+          <p className="font-display text-lg font-extrabold">{done ? 'Tiketmu sudah jadi' : 'Tiket kamu'}</p>
+          <p className="text-sm font-semibold text-ink-700">{room.name}</p>
+        </div>
+        <div className="dash-h mx-6 h-[2px]" />
+        <dl className="space-y-3.5 p-6">
+          {rows.map((r) => (
+            <div key={r.label} className="flex items-start gap-3">
+              <span className="mt-0.5 text-ink-700">{r.icon}</span>
+              <div>
+                <dt className="text-xs font-bold text-ink-700">{r.label}</dt>
+                <dd className={`font-bold ${r.value ? '' : 'text-ink/40'}`}>{r.value ?? 'Belum dipilih'}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+        <div className="dash-h mx-6 h-[2px]" />
+        <div className="flex items-end justify-between p-6">
+          <span className="text-sm font-bold text-ink-700">Bayar di tempat</span>
+          <span className="font-display text-3xl font-extrabold">{pkg ? rupiah(pkg.price) : 'Rp0'}</span>
+        </div>
+      </div>
+      <span className="sr-only">{relativeDayLabel(date, today)}</span>
+    </aside>
+  )
+}
+
+function Success({ data, settings, onAgain }: { data: BookingSummary; settings: Settings; onAgain: () => void }) {
+  const msg = `Halo ${settings.brand_name}, saya sudah booking. Kode ${data.code}, ${dateLong(data.date)} jam ${timeRange(data.start_min, data.end_min)} (${data.package_name}), atas nama ${data.customer_name}.`
+  return (
+    <div className="pop text-center sm:text-left">
+      <div className="mx-auto grid h-14 w-14 place-items-center rounded-full border-2 border-ink bg-mint text-ink shadow-sticker-sm sm:mx-0">
+        <IconCheck size={28} strokeWidth={3} />
+      </div>
+      <h3 className="mt-5 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Booking berhasil!</h3>
+      <p className="mt-2 text-ink-700">Tunjukkan kode ini ke kasir saat datang. Screenshot saja biar aman.</p>
+      <div className="mt-6 inline-block rounded-2xl border-2 border-dashed border-ink px-6 py-4">
+        <p className="text-xs font-bold text-ink-500">Kode booking</p>
+        <p className="font-display text-5xl font-extrabold tracking-[0.12em]" data-testid="booking-code">{data.code}</p>
+      </div>
+      <p className="mt-5 font-bold">{dateLong(data.date)} · {timeRange(data.start_min, data.end_min)}</p>
+      <p className="text-ink-700">{data.package_name} · {data.pax} orang · {rupiah(data.price)}, bayar di tempat</p>
+      <div className="mt-7 flex flex-wrap justify-center gap-3 sm:justify-start">
+        {settings.whatsapp && (
+          <a className="btn-primary" href={waLink(settings.whatsapp, msg)} target="_blank" rel="noopener noreferrer">
+            <IconChat size={18} /> Kabari lewat WhatsApp
+          </a>
+        )}
+        <button type="button" className="btn-soft" onClick={onAgain}>Booking lagi</button>
+      </div>
+      <p className="mt-5 text-sm text-ink-500">Mau batal atau cek jadwal? Buka halaman “Cek booking” dengan nomor WhatsApp yang tadi dipakai.</p>
+    </div>
+  )
+}

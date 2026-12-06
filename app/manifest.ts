@@ -1,14 +1,23 @@
 import type { MetadataRoute } from 'next'
+import { getPublicInfo } from '@/lib/server/booking'
 
-export default function manifest(): MetadataRoute.Manifest {
+export const dynamic = 'force-dynamic'
+
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  let name = 'Ruang Main'
+  try {
+    name = (await getPublicInfo()).settings.brand_name
+  } catch {
+    /* pakai nama bawaan */
+  }
   return {
-    name: 'Gagah',
-    short_name: 'Gagah',
-    description: 'Catatan progres gym dan lari',
+    name,
+    short_name: name.slice(0, 12),
+    description: 'Booking private room: TV, PS5, karaoke, board games.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#F2F3EF',
-    theme_color: '#F2F3EF',
+    background_color: '#FAF9FC',
+    theme_color: '#5A3CF0',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

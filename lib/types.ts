@@ -1,47 +1,92 @@
-export type Exercise = {
+export type Role = 'admin' | 'cashier'
+
+export interface Room {
   id: string
   name: string
-  muscle_group: string | null
-  equipment: string | null
-  user_id: string | null
-  kind?: string | null
+  description: string
+  features: string[]
+  capacity: number
+  is_active: boolean
+  sort: number
 }
 
-export type SetType = 'normal' | 'warmup' | 'drop' | 'failure'
-
-export type DraftSet = { weight: string; reps: string; done: boolean; type: SetType; distance?: string; duration?: string }
-
-export type PrevSet = { weight: number; reps: number; distance?: number | null; duration?: number | null }
-
-export type DraftExercise = {
-  exerciseId: string
-  name: string
-  rest: number
-  sets: DraftSet[]
-  prev: PrevSet[]
-  kind?: string | null
-}
-
-export type DraftWorkout = {
-  name: string
-  routineId: string | null
-  startedAt: string
-  exercises: DraftExercise[]
-}
-
-export type RoutineWithExercises = {
+export interface Pkg {
   id: string
   name: string
-  routine_exercises: {
-    id: string
-    position: number
-    target_sets: number
-    target_reps: string | null
-    rest_seconds: number
-    target_distance_m?: number | null
-    target_duration_s?: number | null
-    cardio_sets?: { distance_m: number | null; duration_s: number | null }[] | null
-    exercise_id: string
-    exercises: { name: string; kind?: string | null } | null
-  }[]
+  description: string
+  duration_mins: number
+  price: number
+  is_active: boolean
+  online_bookable: boolean
+  sort: number
 }
+
+export type BookingStatus = 'booked' | 'playing' | 'done' | 'cancelled' | 'no_show'
+export type PayMethod = 'cash' | 'qris' | 'debit' | 'transfer'
+export type BookingSource = 'online' | 'walkin'
+
+export interface Booking {
+  id: string
+  code: string
+  room_id: string
+  package_id: string | null
+  package_name: string
+  customer_name: string
+  phone: string
+  pax: number
+  date: string // YYYY-MM-DD (zona waktu tempat)
+  start_min: number // menit sejak 00:00
+  end_min: number
+  status: BookingStatus
+  source: BookingSource
+  price: number
+  extra_mins: number
+  extra_price: number
+  discount: number
+  paid: boolean
+  pay_method: PayMethod | null
+  paid_amount: number
+  paid_at: string | null
+  notes: string
+  cancel_reason: string
+  created_at: string
+}
+
+export interface DayHours {
+  open: boolean
+  from: string // "HH:MM"
+  to: string // "HH:MM" (boleh "24:00")
+}
+
+export interface Settings {
+  brand_name: string
+  tagline: string
+  address: string
+  phone: string
+  whatsapp: string
+  timezone: string
+  hours: Record<string, DayHours> // kunci "0".."6" (0 = Minggu)
+  slot_interval_mins: number
+  buffer_mins: number
+  min_notice_mins: number
+  max_advance_days: number
+  cancel_before_mins: number
+  max_pax: number
+  closed_dates: string[]
+}
+
+export interface Staff {
+  id: string
+  username: string
+  name: string
+  role: Role
+  password_hash: string
+  is_active: boolean
+  created_at: string
+}
+
+export type PublicStaff = Omit<Staff, 'password_hash'>
+
+export const ACTIVE_STATUSES: BookingStatus[] = ['booked', 'playing']
+export const bookingTotal = (b: Pick<Booking, 'price' | 'extra_price' | 'discount'>) =>
+  Math.max(0, b.price + b.extra_price - b.discount)
