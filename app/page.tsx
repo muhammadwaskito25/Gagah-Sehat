@@ -59,12 +59,8 @@ export default async function HomePage() {
           <TodaySlots slots={slots} packageId={quick.id} packageName={quick.name} durationMins={quick.duration_mins} today={today} closedToday={closedToday} />
         </section>
 
-        <section className="mx-auto max-w-6xl px-5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:grid-rows-2">
-            <Photo src="/images/room-1.jpg" alt={`Ruang ${room.name} dengan TV besar dan sofa`} className="col-span-2 aspect-[16/10] sm:row-span-2 sm:aspect-auto sm:min-h-[420px]" />
-            <Photo src="/images/console.jpg" alt="Konsol PS5 dan stik" className="aspect-[4/3] sm:aspect-[16/10]" />
-            <Photo src="/images/karaoke.jpg" alt="Mikrofon karaoke dan board games" className="aspect-[4/3] sm:aspect-[16/10]" />
-          </div>
+        <section className="mx-auto max-w-4xl px-5">
+          <Photo src="/images/room-1.jpg" alt={`Ruang ${room.name} dengan TV besar dan sofa`} className="aspect-[4/3] sm:aspect-[16/9]" />
         </section>
       </main>
 
