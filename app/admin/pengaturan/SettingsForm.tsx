@@ -44,7 +44,10 @@ export default function SettingsForm() {
         <div className="grid gap-4 sm:grid-cols-2">
           <F label="Nama tempat" id="bn"><input id="bn" className="field" value={s.brand_name} onChange={(e) => set('brand_name', e.target.value)} maxLength={40} required /></F>
           <F label="Zona waktu" id="tz"><input id="tz" className="field" value={s.timezone} onChange={(e) => set('timezone', e.target.value)} /></F>
-          <F label="Judul besar (beranda)" id="hl" wide><input id="hl" className="field" value={s.headline} onChange={(e) => set('headline', e.target.value)} maxLength={60} placeholder="Pilih jam, langsung main." /></F>
+          <F label="Judul besar (beranda)" id="hl" wide>
+            <textarea id="hl" rows={2} className="field min-h-[84px]" value={s.headline} onChange={(e) => set('headline', e.target.value)} maxLength={60} placeholder="Pilih jam, langsung main." />
+            <p className="mt-1 text-xs text-ink-500">Tekan Enter untuk pindah baris. Contoh: baris pertama “Choose &amp;”, baris kedua “Play”.</p>
+          </F>
           <F label="Kalimat di bawah judul" id="tg" wide><input id="tg" className="field" value={s.tagline} onChange={(e) => set('tagline', e.target.value)} maxLength={140} /></F>
           <F label="Alamat" id="ad" wide><input id="ad" className="field" value={s.address} onChange={(e) => set('address', e.target.value)} maxLength={160} /></F>
           <F label="Nomor WhatsApp" id="wa"><input id="wa" className="field" inputMode="tel" value={s.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} placeholder="08123456789" /></F>

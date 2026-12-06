@@ -196,7 +196,7 @@ export async function saveSettingsAction(s: Settings): Promise<Res<Settings>> {
     const closed = (s.closed_dates ?? []).filter(isDateString).sort().slice(0, 200)
     return (await getStore()).saveSettings({
       brand_name: brand,
-      headline: String(s.headline ?? '').trim().slice(0, 60) || DEFAULT_SETTINGS.headline,
+      headline: String(s.headline ?? '').replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 3).join('\n').slice(0, 60) || DEFAULT_SETTINGS.headline,
       tagline: String(s.tagline ?? '').trim().slice(0, 140),
       address: String(s.address ?? '').trim().slice(0, 200),
       phone: String(s.phone ?? '').trim().slice(0, 30),

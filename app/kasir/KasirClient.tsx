@@ -10,6 +10,7 @@ import { LogoMark } from '@/components/Brand'
 import { IconBell, IconChat, IconClock, IconLogout, IconPlus, IconUsers } from '@/components/icons'
 import Modal from '@/components/ui/Modal'
 import { packagesForRoom } from '@/lib/rooms'
+import { waTemplates } from '@/lib/waTemplates'
 import { addDays, minToHHMM } from '@/lib/slots'
 import { dateLong, dateShort, durationLabel, phoneDisplay, rupiah, timeRange, waLink } from '@/lib/format'
 import { bookingTotal, type Booking, type BookingStatus, type PayMethod } from '@/lib/types'
@@ -52,7 +53,7 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
   const [tab, setTab] = useState<'jadwal' | 'mendatang'>('jadwal')
   const [fresh, setFresh] = useState<Booking[]>([]) // booking online baru sejak halaman dibuka
   const [sound, setSound] = useState(false)
-  const [modal, setModal] = useState<null | { kind: 'walkin' } | { kind: 'pay' | 'extend' | 'notes'; b: Booking }>(null)
+  const [modal, setModal] = useState<null | { kind: 'walkin' } | { kind: 'pay' | 'extend' | 'notes' | 'wa'; b: Booking }>(null)
   const [toast, setToast] = useState('')
   const [pending, start] = useTransition()
   const seen = useRef<Set<string> | null>(null)
@@ -210,6 +211,7 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
                   onPay={() => setModal({ kind: 'pay', b })}
                   onExtend={() => setModal({ kind: 'extend', b })}
                   onNotes={() => setModal({ kind: 'notes', b })}
+                  onWa={() => setModal({ kind: 'wa', b })}
                   onUnpay={() => window.confirm('Batalkan pembayaran ini?') && run(() => unpayBookingAction(b.id), 'Pembayaran dibatalkan')} />
               ))}
             </ul>
@@ -224,7 +226,7 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
                   <p className="text-sm text-ink-700">{b.customer_name} · {roomNameOf(b) ? `${roomNameOf(b)} · ` : ''}{b.package_name} · {b.pax} orang · <span className="font-mono">{b.code}</span></p>
                 </div>
                 <div className="flex gap-2">
-                  {b.phone && <a className="btn-soft !px-3" href={waLink(b.phone)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><IconChat size={18} /></a>}
+                  {b.phone && <button type="button" className="btn-soft !px-3" onClick={() => setModal({ kind: 'wa', b })} aria-label="Kirim WhatsApp"><IconChat size={18} /></button>}
                   <button className="btn-danger !px-4" disabled={pending} onClick={() => setStatus(b, 'cancelled', 'Booking dibatalkan', `Batalkan booking ${b.customer_name}?`)}>Batalkan</button>
                 </div>
               </li>
@@ -236,6 +238,7 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
       {modal?.kind === 'walkin' && <WalkinModal data={data} onClose={() => setModal(null)} onDone={async (m) => { setModal(null); setToast(m); setDate(null); await load(null) }} />}
       {modal?.kind === 'pay' && <PayModal b={modal.b} onClose={() => setModal(null)} onDone={async () => { setModal(null); setToast('Pembayaran dicatat'); await load(date) }} />}
       {modal?.kind === 'extend' && <ExtendModal b={modal.b} onClose={() => setModal(null)} onDone={async () => { setModal(null); setToast('Waktu ditambah'); await load(date) }} />}
+      {modal?.kind === 'wa' && <WaModal b={modal.b} brand={data.settings.brand_name} address={data.settings.address} roomName={data.rooms.find((r) => r.id === modal.b.room_id)?.name ?? ''} onClose={() => setModal(null)} />}
       {modal?.kind === 'notes' && <NotesModal b={modal.b} onClose={() => setModal(null)} onDone={async () => { setModal(null); await load(date) }} />}
 
       {toast && <div role="status" className="pop fixed inset-x-0 bottom-6 z-[60] mx-auto w-fit max-w-[90vw] rounded-full border border-ink-200 bg-ink px-5 py-3 text-sm font-bold text-white shadow-sticker">{toast}</div>}
@@ -253,10 +256,10 @@ function Stat({ label, value, tint }: { label: string; value: string; tint: stri
   )
 }
 
-function BookingCard({ b, roomName, nowMin, disabled, isAdmin, onStatus, onPay, onExtend, onNotes, onUnpay }: {
+function BookingCard({ b, roomName, nowMin, disabled, isAdmin, onStatus, onPay, onExtend, onNotes, onWa, onUnpay }: {
   b: Booking; roomName?: string; nowMin: number | null; disabled: boolean; isAdmin: boolean
   onStatus: (b: Booking, s: BookingStatus, msg: string, confirmText?: string) => void
-  onPay: () => void; onExtend: () => void; onNotes: () => void; onUnpay: () => void
+  onPay: () => void; onExtend: () => void; onNotes: () => void; onWa: () => void; onUnpay: () => void
 }) {
   const st = STATUS_UI[b.status]
   const total = bookingTotal(b)
@@ -302,7 +305,7 @@ function BookingCard({ b, roomName, nowMin, disabled, isAdmin, onStatus, onPay, 
         {(b.status === 'cancelled' || b.status === 'no_show') && <button className="btn-soft !py-2.5" disabled={disabled} onClick={() => onStatus(b, 'booked', 'Booking dipulihkan')}>Pulihkan</button>}
         {b.status === 'done' && <button className="btn-ghost !py-2.5" disabled={disabled} onClick={() => onStatus(b, 'playing', 'Sesi dibuka lagi')}>Buka lagi</button>}
         <button className="btn-ghost !py-2.5" onClick={onNotes}>Catatan</button>
-        {b.phone && <a className="btn-ghost !py-2.5" href={waLink(b.phone)} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp pelanggan"><IconChat size={18} /></a>}
+        {b.phone && <button type="button" className="btn-ghost !py-2.5" onClick={onWa} aria-label="Kirim WhatsApp ke pelanggan"><IconChat size={18} /> WA</button>}
       </div>
     </li>
   )
@@ -458,6 +461,38 @@ function NotesModal({ b, onClose, onDone }: { b: Booking; onClose: () => void; o
     <Modal title="Catatan" onClose={onClose}>
       <textarea className="field min-h-[110px]" value={v} onChange={(e) => setV(e.target.value)} maxLength={200} autoFocus />
       <button className="btn-primary mt-4 w-full" disabled={pending} onClick={() => start(async () => { await updateBookingNotesAction(b.id, v); await onDone() })}>Simpan</button>
+    </Modal>
+  )
+}
+
+export function WaModal({ b, brand, address, roomName, onClose }: { b: Booking; brand: string; address: string; roomName: string; onClose: () => void }) {
+  const templates = useMemo(
+    () => waTemplates(b, { brand, address, roomName, siteUrl: typeof window !== 'undefined' ? window.location.origin : '' }),
+    [b, brand, address, roomName],
+  )
+  const [sel, setSel] = useState(templates[0].id)
+  const [text, setText] = useState(templates[0].text)
+  return (
+    <Modal title="Kirim WhatsApp" onClose={onClose}>
+      <p className="text-sm font-semibold text-ink-700">{b.customer_name} · {phoneDisplay(b.phone)}</p>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Pilih pesan">
+        {templates.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={t.id === sel}
+            onClick={() => { setSel(t.id); setText(t.text) }}
+            className={`rounded-full border px-3 py-1.5 text-sm font-bold ${t.id === sel ? 'border-grape bg-grape text-white' : 'border-ink-200 hover:border-grape'}`}
+          >
+            {t.title}
+          </button>
+        ))}
+      </div>
+      <label className="label mt-4" htmlFor="wa-text">Isi pesan <span className="font-normal text-ink-500">(boleh diubah sebelum dikirim)</span></label>
+      <textarea id="wa-text" className="field min-h-[200px]" value={text} onChange={(e) => setText(e.target.value)} />
+      <a className="btn-primary mt-4 w-full" href={waLink(b.phone, text)} target="_blank" rel="noopener noreferrer">
+        <IconChat size={18} /> Buka WhatsApp
+      </a>
     </Modal>
   )
 }

@@ -34,7 +34,7 @@ export default function RoomShowcase({ rooms, today, availability }: { rooms: Pu
               </span>
             }
           >
-            <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{r.name}</h2>
+            <h3 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{r.name}</h3>
             {r.features.length > 0 && <p className="mt-1.5 text-base text-white/85 sm:text-lg">{sentence(r.features)}</p>}
           </PhotoSlider>
           <p className="mt-4 text-ink-700">
