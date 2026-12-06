@@ -46,7 +46,7 @@ export default function SettingsForm() {
           <F label="Zona waktu" id="tz"><input id="tz" className="field" value={s.timezone} onChange={(e) => set('timezone', e.target.value)} /></F>
           <F label="Judul besar (beranda)" id="hl" wide>
             <textarea id="hl" rows={2} className="field min-h-[84px]" value={s.headline} onChange={(e) => set('headline', e.target.value)} maxLength={60} placeholder="Pilih jam, langsung main." />
-            <p className="mt-1 text-xs text-ink-500">Tekan Enter untuk pindah baris. Contoh: baris pertama “Choose &amp;”, baris kedua “Play”.</p>
+            <p className="mt-1 text-xs text-ink-500">Tekan Enter untuk pindah baris. Tanda “&amp;” di tengah otomatis dapat barisnya sendiri, jadi “Choose &amp; Play” tampil tiga baris.</p>
           </F>
           <F label="Kalimat di bawah judul" id="tg" wide><input id="tg" className="field" value={s.tagline} onChange={(e) => set('tagline', e.target.value)} maxLength={140} /></F>
           <F label="Alamat" id="ad" wide><input id="ad" className="field" value={s.address} onChange={(e) => set('address', e.target.value)} maxLength={160} /></F>

@@ -62,9 +62,9 @@ export default async function HomePage() {
   )
 }
 
-/** Judul beranda per baris. Enter di Admin = baris baru. Tanpa Enter, "Choose & Play" otomatis jadi "Choose &" lalu "Play". */
+/** Judul beranda per baris. Enter di Admin = baris baru. Tanpa Enter, "Choose & Play" otomatis jadi tiga baris: "Choose", "&", "Play". */
 function headlineLines(h: string): string[] {
   const t = (h || 'Pilih jam, langsung main.').replace(/\r/g, '').trim()
-  const text = t.includes('\n') ? t : t.replace(' & ', ' &\n')
+  const text = t.includes('\n') ? t : t.replace(' & ', '\n&\n')
   return text.split('\n').map((l) => l.trim()).filter(Boolean)
 }
