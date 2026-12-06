@@ -102,8 +102,8 @@ export default function BookingFlow({ settings, room, packages, today, initial =
           <p className="mt-3 text-lg text-ink-700">Tiga langkah singkat. Tidak perlu bayar sekarang, cukup bayar di kasir saat datang.</p>
         </div>
 
-        <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px]">
-          <div className="rounded-chunk border border-ink-200 bg-white p-5 shadow-sticker sm:p-8">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 rounded-chunk border border-ink-200 bg-white p-5 shadow-sticker sm:p-8">
             {done ? (
               <Success data={done} settings={settings} onAgain={reset} />
             ) : (
