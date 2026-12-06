@@ -40,24 +40,19 @@ export default async function HomePage() {
       <SiteHeader name={settings.brand_name} />
 
       <main className="flex-1">
-        <section className="mx-auto flex min-h-[calc(100svh-5rem)] max-w-3xl flex-col items-center justify-center px-5 pb-8 pt-4 text-center">
-          <h1 className="font-display break-words text-7xl font-bold leading-[0.95] tracking-tight [text-wrap:balance] sm:text-8xl lg:text-9xl">
+        <section className="mx-auto max-w-3xl px-5 pb-12 pt-16 text-center sm:pt-24">
+          <h1 className="font-display break-words text-5xl font-bold leading-[1.02] tracking-tight [text-wrap:balance] sm:text-6xl lg:text-7xl">
             {headlineLines(settings.headline).map((line, i) => (
               <span key={i} className="block">{line}</span>
             ))}
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-lg text-ink-700 sm:text-xl">
+          <p className="mx-auto mt-5 max-w-xl text-lg text-ink-700 sm:text-xl">
             {settings.tagline || 'Private space dengan TV, PS5, karaoke, dan board games. Pilih jam, datang, langsung seru.'}
           </p>
-          <Link href="/booking" className="btn-primary mt-9 !px-12 !py-4 !text-xl">Book <IconArrow size={20} /></Link>
-          <a href="#ruangan" className="mt-14 inline-flex flex-col items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink">
-            Lihat ruangan
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="motion-safe:animate-bounce"><path d="m6 9 6 6 6-6" /></svg>
-          </a>
+          <Link href="/booking" className="btn-primary mt-8 !px-12 !py-4 !text-xl">Book <IconArrow size={20} /></Link>
         </section>
 
-        <section id="ruangan" className="mx-auto max-w-3xl scroll-mt-4 px-5">
-          <h2 className="mb-5 font-display text-3xl font-bold tracking-tight">Pilih ruangan</h2>
+        <section id="ruangan" className="mx-auto max-w-3xl px-5">
           <RoomShowcase rooms={rooms} today={today} availability={availability} />
         </section>
       </main>
