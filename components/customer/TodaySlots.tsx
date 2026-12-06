@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { IconArrow } from '@/components/icons'
 import { dateLong, durationLabel } from '@/lib/format'
 import type { Slot } from '@/lib/slots'
 
@@ -57,10 +56,6 @@ export default function TodaySlots({ slots, packageId, packageName, durationMins
             </>
           )}
         </div>
-        <div className="dash-h mx-6 h-[2px]" />
-        <Link href="/booking" className="flex items-center justify-between p-6 font-bold hover:text-grape">
-          Pilih paket atau tanggal lain <IconArrow size={18} />
-        </Link>
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
 import BookingFlow, { type InitialPick } from '@/components/customer/BookingFlow'
+import InfoSections from '@/components/customer/InfoSections'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
 import { ComingSoon, SetupProblem } from '@/components/SetupProblem'
@@ -33,9 +34,12 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader name={settings.brand_name} active="booking" />
+      <SiteHeader name={settings.brand_name} />
       <main className="flex-1 pt-4 sm:pt-8">
         <BookingFlow settings={settings} room={room} packages={packages} today={today} initial={initial} />
+        <div className="mx-auto mt-20 max-w-6xl px-5">
+          <InfoSections settings={settings} room={room} />
+        </div>
       </main>
       <SiteFooter settings={settings} />
     </div>

@@ -3,11 +3,10 @@ import TodaySlots from '@/components/customer/TodaySlots'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
 import { ComingSoon, SetupProblem } from '@/components/SetupProblem'
-import { IconArrow, IconChat, featureIcon } from '@/components/icons'
+import { IconArrow, featureIcon } from '@/components/icons'
 import { getPublicInfo, slotsFor } from '@/lib/server/booking'
 import { getStore } from '@/lib/server/store'
 import { isClosedDay } from '@/lib/slots'
-import { waLink } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,33 +35,27 @@ export default async function HomePage() {
       <SiteHeader name={settings.brand_name} />
 
       <main className="flex-1">
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-12 pt-8 lg:grid-cols-[1.1fr_0.9fr] lg:pt-14">
-          <div>
-            <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-              Satu ruang, tinggal main.
-            </h1>
-            <p className="mt-6 max-w-xl text-lg text-ink-700 sm:text-xl">
-              {settings.tagline || 'Private space dengan TV, PS5, karaoke, dan board games. Pilih jam, datang, langsung seru.'}
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/booking" className="btn-primary">Pilih jam main <IconArrow size={18} /></Link>
-              {settings.whatsapp && (
-                <a href={waLink(settings.whatsapp)} target="_blank" rel="noopener noreferrer" className="btn-soft">
-                  <IconChat size={18} /> Tanya dulu
-                </a>
-              )}
-            </div>
-            <ul className="mt-8 flex flex-wrap gap-2">
-              {room.features.map((f) => {
-                const Icon = featureIcon(f)
-                return (
-                  <li key={f} className="flex items-center gap-2 rounded-full border border-ink-200 bg-white px-3.5 py-1.5 text-sm font-bold">
-                    <Icon size={16} className="text-grape" /> {f}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
+        <section className="mx-auto max-w-3xl px-5 pb-10 pt-8 text-center sm:pt-14">
+          <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+            Satu ruang, tinggal main.
+          </h1>
+          <p className="mx-auto mt-5 max-w-xl text-lg text-ink-700 sm:text-xl">
+            {settings.tagline || 'Private space dengan TV, PS5, karaoke, dan board games. Pilih jam, datang, langsung seru.'}
+          </p>
+          <Link href="/booking" className="btn-primary mt-8 !px-12 !py-4 !text-xl">Book <IconArrow size={20} /></Link>
+          <ul className="mt-8 flex flex-wrap justify-center gap-2">
+            {room.features.map((f) => {
+              const Icon = featureIcon(f)
+              return (
+                <li key={f} className="flex items-center gap-2 rounded-full border border-ink-200 bg-white px-3.5 py-1.5 text-sm font-bold">
+                  <Icon size={16} className="text-grape" /> {f}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+
+        <section className="mx-auto max-w-md px-5 pb-10 text-left">
           <TodaySlots slots={slots} packageId={quick.id} packageName={quick.name} durationMins={quick.duration_mins} today={today} closedToday={closedToday} />
         </section>
 
