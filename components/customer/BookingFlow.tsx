@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { createBookingAction, getSlotsAction, type BookingSummary } from '@/app/actions/public'
-import { IconArrow, IconCalendar, IconCheck, IconChat, IconClock, IconMinus, IconPlus, IconUsers } from '@/components/icons'
+import { IconArrow, IconCalendar, IconCheck, IconChat, IconClock, IconMinus, IconPlus, IconUsers, featureIcon } from '@/components/icons'
 import { dateLong, durationLabel, relativeDayLabel, rupiah, timeRange, waLink } from '@/lib/format'
 import { addDays, dowOf, isClosedDay, DAY_NAMES, minToHHMM, type Slot } from '@/lib/slots'
 import type { Pkg, Room, Settings } from '@/lib/types'
@@ -22,7 +22,7 @@ interface Props {
   initial?: InitialPick | null
 }
 
-const STEPS = ['Paket', 'Waktu', 'Data kamu'] as const
+const STEPS = ['Pilihan', 'Waktu', 'Data kamu'] as const
 
 export default function BookingFlow({ settings, room, packages, today, initial = null }: Props) {
   const [step, setStep] = useState<1 | 2 | 3>(initial ? 3 : 1)
@@ -136,7 +136,36 @@ export default function BookingFlow({ settings, room, packages, today, initial =
 
                 {step === 1 && (
                   <div>
-                    <h3 className="font-display text-2xl font-bold">Mau main berapa lama?</h3>
+                    <h3 className="font-display text-2xl font-bold">Pilih ruangan</h3>
+                    <ul className="mt-5 space-y-3">
+                      {/* Sekarang baru ada satu ruangan. Daftar ini siap menampung lebih banyak. */}
+                      {[room].map((r) => (
+                        <li key={r.id} className="flex flex-col overflow-hidden rounded-2xl border border-grape bg-grape-50 sm:flex-row">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src="/images/room-1.jpg" alt={r.name} className="aspect-[16/9] w-full object-cover sm:aspect-auto sm:w-48" />
+                          <div className="relative min-w-0 flex-1 p-4 pr-12">
+                            <p className="font-display text-xl font-bold">{r.name}</p>
+                            {r.description && <p className="mt-1 text-sm text-ink-700">{r.description}</p>}
+                            <ul className="mt-3 flex flex-wrap gap-1.5">
+                              {r.features.map((f) => {
+                                const Icon = featureIcon(f)
+                                return (
+                                  <li key={f} className="flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-2.5 py-1 text-xs font-bold">
+                                    <Icon size={14} className="text-grape" /> {f}
+                                  </li>
+                                )
+                              })}
+                            </ul>
+                            <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-ink-500"><IconUsers size={14} /> Muat sampai {r.capacity} orang</p>
+                            <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-grape text-white" aria-label="Dipilih">
+                              <IconCheck size={14} strokeWidth={3} />
+                            </span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <h3 className="mt-10 font-display text-2xl font-bold">Mau main berapa lama?</h3>
                     <div className="mt-5 grid gap-3 sm:grid-cols-3">
                       {packages.map((p) => {
                         const sel = p.id === pkgId
