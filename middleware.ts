@@ -1,47 +1,22 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { SESSION_COOKIE, verifySession } from '@/lib/session'
 
-export async function middleware(request: NextRequest) {
-  let response = NextResponse.next({ request })
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(list: { name: string; value: string; options: CookieOptions }[]) {
-          list.forEach(({ name, value }) => request.cookies.set(name, value))
-          response = NextResponse.next({ request })
-          list.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
-        },
-      },
-    }
-  )
-
-  // getUser sekaligus me-refresh sesi yang hampir kedaluwarsa
-  const { data: { user } } = await supabase.auth.getUser()
-
-  const path = request.nextUrl.pathname
-  const isPublic = path.startsWith('/login') || path.startsWith('/auth')
-
-  // Sudah login tapi buka /login, arahkan ke beranda
-  if (user && path.startsWith('/login')) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/'
-    return NextResponse.redirect(url)
-  }
-
-  if (!user && !isPublic) {
-    const url = request.nextUrl.clone()
+// Penjaga cepat untuk /kasir dan /admin. Pengecekan penuh (akun masih aktif, peran) tetap dilakukan di server.
+export async function middleware(req: NextRequest) {
+  const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value)
+  const { pathname } = req.nextUrl
+  if (!session) {
+    const url = req.nextUrl.clone()
     url.pathname = '/login'
+    url.search = ''
     return NextResponse.redirect(url)
   }
-  return response
+  if (pathname.startsWith('/admin') && session.role !== 'admin') {
+    const url = req.nextUrl.clone()
+    url.pathname = '/kasir'
+    return NextResponse.redirect(url)
+  }
+  return NextResponse.next()
 }
 
-export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icon-.*\\.png).*)'],
-}
+export const config = { matcher: ['/kasir/:path*', '/admin/:path*'] }

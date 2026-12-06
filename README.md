@@ -1,71 +1,55 @@
-# Gagah — catatan gym + lari ala Hevy
+# Playroom — booking private room / rental PS
 
-Next.js 15 (App Router) + Supabase + Tailwind, bisa di-install di HP sebagai PWA
+Aplikasi booking untuk satu private space (TV 55", PS5, karaoke, board games). Tiga sisi dalam satu app:
 
-## Fitur
+- **Pelanggan** (`/`): pilih paket, tanggal, dan jam kosong, isi nama + WhatsApp, dapat kode booking. Bayar di kasir. Cek dan batal booking di `/cek`.
+- **Kasir** (`/kasir`, layout tablet): jadwal harian, mulai/selesai sesi, walk-in, bayar (tunai/QRIS/debit/transfer + diskon), tambah waktu, catatan, booking online baru muncul otomatis (polling 15 detik, bunyi opsional).
+- **Admin** (`/admin`): ringkasan pemasukan dan keterisian, daftar booking, paket dan ruangan, pengaturan (jam buka, libur, aturan booking), staf, unduh CSV.
 
-- Routine (Push/Pull/Legs dll): set, target reps, waktu istirahat per latihan
-- Logger latihan ala Hevy: kolom "Sebelumnya" dari sesi terakhir, centang set langsung keisi otomatis, tipe set (Warm-up / Drop / Failure), rest timer dengan getar, durasi dan volume live
-- Sesi yang belum selesai tetap tersimpan di HP (aman kalau app ketutup)
-- Halaman progres per latihan: grafik Est. 1RM, beban terberat, volume, reps, plus Personal Record
-- Badge 🏆 PR otomatis di detail latihan
-- Lari: sync dari Strava (Run, Trail Run, Virtual Run), grafik km per minggu, tren pace, input manual juga bisa
-- Beranda: ringkasan minggu ini dan aktivitas terakhir gabungan gym + lari
+Next.js 15 (App Router) + Tailwind 3 + Supabase (hanya lewat server, service role).
 
-## Setup
-
-### 1. Supabase
-
-1. Buat project baru di https://supabase.com
-2. Buka **SQL Editor**, paste isi `supabase/schema.sql`, Run
-3. **Authentication > Providers > Email**: matikan *Confirm email* biar bisa langsung login (karena dipakai sendiri)
-4. **Project Settings > API**: salin `Project URL` dan `anon public key`
-
-### 2. Strava
-
-1. Buka https://www.strava.com/settings/api lalu buat aplikasi
-2. *Authorization Callback Domain*: isi `localhost` untuk development (nanti ganti ke domain Vercel, mis. `liftrun-dzhe.vercel.app`)
-3. Salin `Client ID` dan `Client Secret`
-
-### 3. Jalankan lokal
+## Coba cepat tanpa database (mode demo)
 
 ```bash
 npm install
-cp .env.example .env.local   # isi 4 nilai di atas
+cp .env.example .env.local   # isi SESSION_SECRET, lalu aktifkan ALLOW_DEMO_STORE=1
 npm run dev
 ```
 
-Buka http://localhost:3000, daftar akun, selesai
+Login demo: `admin` / `admin123` dan `kasir` / `kasir123`. Data hilang tiap server restart.
 
-### 4. Deploy ke Vercel (biar bisa dipakai di HP)
+## Pasang untuk produksi
 
-1. Push folder ini ke GitHub
-2. Import di Vercel, isi 4 environment variable yang sama
-3. Ganti *Authorization Callback Domain* di Strava ke domain Vercel
-4. Buka domain itu di HP:
-   - iPhone (Safari): Share > **Add to Home Screen**
-   - Android (Chrome): menu ⋮ > **Install app**
+1. Buat project Supabase (atau pakai yang sudah ada, tabelnya berawalan `pr_` jadi tidak bentrok).
+2. SQL Editor → jalankan seluruh isi `supabase/playroom.sql`.
+3. Isi environment variable (Vercel → Settings → Environment Variables):
+
+| Variabel | Isi |
+| --- | --- |
+| `SUPABASE_URL` | URL project Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | service role key (rahasia, jangan diawali `NEXT_PUBLIC_`) |
+| `SESSION_SECRET` | teks acak minimal 32 karakter |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | akun admin pertama; dibuat otomatis saat login pertama kali, lalu ganti/tambah staf di menu Staf |
+
+4. Deploy. Buka `/admin/pengaturan` untuk mengisi nama tempat, alamat, nomor WhatsApp, jam buka, dan `/admin/paket` untuk harga paket.
+
+## Cara kerja jadwal
+
+- Tanggal `YYYY-MM-DD` dan jam dalam menit sejak tengah malam, mengikuti zona waktu tempat (default `Asia/Jakarta`).
+- Double booking dicegah dua lapis: pengecekan di server dan exclusion constraint di database.
+- Pelanggan bisa membatalkan sendiri sampai N menit sebelum mulai (default 60), diatur di Pengaturan.
 
 ## Struktur
 
 ```
-app/
-  page.tsx                 beranda / ringkasan minggu ini
-  workout/page.tsx         logger latihan (?routine=<id> untuk mulai dari routine)
-  routines/                daftar, buat, edit routine
-  history/                 riwayat + detail latihan (dengan badge PR)
-  exercises/               progres per latihan + grafik
-  runs/page.tsx            lari, Strava, grafik
-  api/strava/connect       redirect ke OAuth Strava
-  api/strava/callback      simpan token
-  api/strava/sync          tarik aktivitas lari (incremental, ?full=1 untuk semua)
-components/                WorkoutLogger, ExercisePicker, RoutineEditor, chart, dll
-supabase/schema.sql        tabel + RLS + 30 latihan bawaan
+app/            halaman: / , /cek, /login, /kasir, /admin/*
+app/actions/    server actions (public, staff, admin)
+components/     UI pelanggan dan komponen bersama
+lib/            tipe, logika slot (lib/slots.ts), format, store (memori & Supabase)
+supabase/       playroom.sql
 ```
 
 ## Catatan
 
-- Est. 1RM pakai rumus Epley: `beban × (1 + reps/30)`
-- Set warm-up tidak dihitung ke PR dan grafik
-- Hapus 1 set: double-tap nomor set, atau tombol "− Set"
-- Sync Strava cuma narik aktivitas setelah lari Strava terakhir yang sudah tersimpan, jadi cepat
+- Nama "Playroom", harga paket, dan jam buka bawaan hanyalah contoh. Ubah di admin.
+- Ikon PWA di `public/icon-*.png` adalah logo bawaan, ganti dengan logo tempatmu.
