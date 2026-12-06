@@ -4,7 +4,7 @@ import TodaySlots from '@/components/customer/TodaySlots'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
 import { ComingSoon, SetupProblem } from '@/components/SetupProblem'
-import { IconArrow, featureIcon } from '@/components/icons'
+import { IconArrow } from '@/components/icons'
 import { getPublicInfo, slotsFor } from '@/lib/server/booking'
 import { getStore } from '@/lib/server/store'
 import { isClosedDay } from '@/lib/slots'
@@ -35,8 +35,6 @@ export default async function HomePage() {
   }
   const closedToday = isClosedDay(settings, today)
   const cheapest = [...packages].sort((a, b) => a.price - b.price)[0]
-  const dayHours = settings.hours[String(new Date(`${today}T00:00:00Z`).getUTCDay())]
-  const todayText = closedToday || !dayHours || !dayHours.open ? 'Tutup' : `${dayHours.from} – ${dayHours.to}`
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -57,47 +55,26 @@ export default async function HomePage() {
           <TodaySlots slots={slots} packageId={quick.id} packageName={quick.name} durationMins={quick.duration_mins} today={today} closedToday={closedToday} />
         </section>
 
-        <section className="mx-auto max-w-5xl px-5" aria-labelledby="ruangan">
-          <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-12">
-            <PhotoSlider photos={settings.photos.length ? settings.photos : FALLBACK_PHOTOS} alt={`Ruang ${room.name} dengan TV besar dan sofa`} />
-            <div className="min-w-0">
-              <h2 id="ruangan" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{room.name}</h2>
-              <p className="mt-2 text-ink-700 sm:text-lg">{room.description || `Satu ruangan tertutup, muat sampai ${room.capacity} orang.`}</p>
-
-              <ul className="mt-5 grid grid-cols-2 gap-2.5">
-                {room.features.map((f) => {
-                  const Icon = featureIcon(f)
-                  return (
-                    <li key={f} className="flex items-center gap-2.5 rounded-xl border border-ink-200 bg-white px-3 py-2.5">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-grape-100 text-grape"><Icon size={18} /></span>
-                      <span className="min-w-0 text-sm font-bold leading-tight">{f}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-
-              <dl className="mt-3 grid grid-cols-3 divide-x divide-ink-200 rounded-xl border border-ink-200 bg-white text-center">
-                <div className="px-2 py-3">
-                  <dt className="text-xs font-semibold text-ink-500">Kapasitas</dt>
-                  <dd className="mt-0.5 text-sm font-bold">{room.capacity} orang</dd>
-                </div>
-                {cheapest && (
-                  <div className="px-2 py-3">
-                    <dt className="text-xs font-semibold text-ink-500">Harga mulai</dt>
-                    <dd className="mt-0.5 text-sm font-bold">{rupiah(cheapest.price)}<span className="block text-xs font-medium text-ink-500">per {durationLabel(cheapest.duration_mins)}</span></dd>
-                  </div>
-                )}
-                <div className="px-2 py-3">
-                  <dt className="text-xs font-semibold text-ink-500">Hari ini</dt>
-                  <dd className={`mt-0.5 text-sm font-bold ${todayText === 'Tutup' ? 'text-ink-500' : ''}`}>{todayText}</dd>
-                </div>
-              </dl>
-            </div>
-          </div>
+        <section className="mx-auto max-w-3xl px-5" aria-labelledby="ruangan">
+          <PhotoSlider photos={settings.photos.length ? settings.photos : FALLBACK_PHOTOS} alt={`Ruang ${room.name} dengan TV besar dan sofa`} className="aspect-square sm:aspect-[16/9]">
+            <h2 id="ruangan" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{room.name}</h2>
+            <p className="mt-1.5 text-base text-white/85 sm:text-lg">{sentence(room.features)}</p>
+          </PhotoSlider>
+          <p className="mt-4 text-ink-700">
+            {room.description}{' '}
+            Muat sampai {room.capacity} orang{cheapest ? `, harga mulai ${rupiah(cheapest.price)} per ${durationLabel(cheapest.duration_mins)}` : ''}.
+          </p>
         </section>
       </main>
 
       <SiteFooter settings={settings} />
     </div>
   )
+}
+
+/** ["TV 55 inch", "PS5", "Karaoke"] jadi "TV 55 inch, PS5, dan karaoke". */
+function sentence(items: string[]): string {
+  const xs = items.map((x) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x))
+  if (xs.length <= 1) return xs.join('')
+  return `${xs.slice(0, -1).join(', ')}, dan ${xs[xs.length - 1]}`
 }
