@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AddToHome from '@/components/AddToHome'
 import { IconChat, IconPin } from '@/components/icons'
 import { phoneDisplay, waLink } from '@/lib/format'
 import type { Settings } from '@/lib/types'
@@ -18,6 +19,7 @@ export default function SiteFooter({ settings }: { settings: Settings }) {
           <Link href="/login" className="rounded-full border border-white/30 px-4 py-2.5 text-sm font-bold text-white/80 hover:border-white">Masuk staf</Link>
         </div>
       </div>
+      <AddToHome />
     </footer>
   )
 }
