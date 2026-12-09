@@ -47,10 +47,7 @@ export default function DurationPicker({ step, max, mins, onChange, quote, promo
                   rupiah(quote.price)
                 )}
               </p>
-              <p className="mt-0.5 text-xs font-semibold text-ink-500">
-                {promo ? `Promo ${promo.name}` : quote.breakdown}
-                {!promo && quote.saving > 0 ? ` · hemat ${rupiah(quote.saving)}` : ''}
-              </p>
+              {promo && <p className="mt-0.5 text-xs font-semibold text-grape-600">Promo {promo.name}</p>}
             </>
           ) : (
             <p className="mt-2 text-sm font-semibold text-danger">Durasi ini tidak tersedia</p>

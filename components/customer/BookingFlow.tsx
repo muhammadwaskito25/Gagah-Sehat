@@ -74,11 +74,8 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
     const set = new Set<number>()
     for (let i = 1; i <= 5; i++) if (unit * i <= maxMins) set.add(unit * i)
     for (const p of packages) if (p.duration_mins % unit === 0 && p.duration_mins <= maxMins) set.add(p.duration_mins)
-    return [...set].sort((x, y) => x - y).map((m) => {
-      const q = quoteDuration(packages, m, startMin)
-      return { mins: m, hint: q && q.saving > 0 ? `hemat ${q.saving >= 1000 ? `${Math.round(q.saving / 1000)}rb` : q.saving}` : undefined }
-    })
-  }, [packages, unit, maxMins, startMin])
+    return [...set].sort((x, y) => x - y).map((m) => ({ mins: m }))
+  }, [packages, unit, maxMins])
   const roomPromos = useMemo(() => promos.filter((x) => (x.room_ids.length === 0 || x.room_ids.includes(room.id))), [promos, room.id])
   const dates = useMemo(() => {
     const n = Math.min(settings.max_advance_days, 30)
@@ -270,7 +267,6 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
                           quote={quote}
                           chips={chips}
                         />
-                        <p className="mt-2 text-sm text-ink-500">Pilih berapa jam. Harga mengikuti paket yang paling hemat, promo dihitung setelah kamu pilih jam mulai.</p>
                       </div>
                     )}
                     {packages.length === 0 && <p className="mt-4 rounded-xl bg-ink-100 p-4 text-sm font-semibold">Paket belum tersedia untuk dibooking online. Hubungi kami lewat WhatsApp.</p>}
