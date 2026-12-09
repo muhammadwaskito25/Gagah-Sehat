@@ -39,31 +39,39 @@ export default function PromoTickets({ promos, packages }: { promos: Promo[]; pa
           const hasTime = !!(p.time_from || p.time_to)
           const until = p.end_date ? `Sampai ${dayMonth(p.end_date)}` : p.start_date ? `Mulai ${dayMonth(p.start_date)}` : ''
           return (
-            <li key={p.id} data-testid="home-promo" className="relative flex overflow-hidden rounded-chunk bg-ink text-white shadow-sticker">
-              {/* Sobekan kiri: besar potongan */}
-              <div className="relative flex w-[34%] min-w-[104px] shrink-0 flex-col items-center justify-center bg-grape px-3 py-5 text-center text-ink">
-                <span className="font-display text-[44px] font-bold leading-none tracking-tight sm:text-6xl">
-                  {p.discount_type === 'percent' ? <>{p.discount_value}<span className="text-[0.55em]">%</span></> : <>−{short(p.discount_value)}</>}
-                </span>
-                <span className="mt-1.5 text-sm font-bold">{p.discount_type === 'percent' ? 'diskon' : 'potongan'}</span>
-                {p.discount_type === 'percent' && p.max_discount ? <span className="mt-0.5 text-xs font-semibold opacity-75">maks {short(p.max_discount)}</span> : null}
-                {/* Lubang perforasi */}
-                <span aria-hidden="true" className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-paper" />
-                <span aria-hidden="true" className="absolute -bottom-3 -right-3 h-6 w-6 rounded-full bg-paper" />
+            <li key={p.id} data-testid="home-promo" className="relative overflow-hidden rounded-chunk bg-ink text-white shadow-sticker">
+              {/* Atas: besar potongan + nama promo */}
+              <div className="flex items-center gap-4 p-4 sm:gap-5 sm:p-5">
+                <div className="grid h-[88px] w-[88px] shrink-0 place-content-center rounded-2xl bg-grape text-center text-ink sm:h-24 sm:w-24">
+                  <span className={`font-display font-bold leading-none tracking-tight ${p.discount_type === 'percent' ? 'text-[34px] sm:text-4xl' : 'text-[26px] sm:text-3xl'}`}>
+                    {p.discount_type === 'percent' ? <>{p.discount_value}<span className="text-[0.6em]">%</span></> : <>−{short(p.discount_value)}</>}
+                  </span>
+                  <span className="mt-1 text-xs font-bold">{p.discount_type === 'percent' ? 'diskon' : 'potongan'}</span>
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-display text-xl font-bold leading-tight sm:text-2xl">{p.name}</h3>
+                  {p.description && <p className="mt-1 text-sm leading-snug text-white/70">{p.description}</p>}
+                  {p.discount_type === 'percent' && p.max_discount ? <p className="mt-1 text-xs font-semibold text-white/55">Potongan maksimal {rupiah(p.max_discount)}</p> : null}
+                </div>
               </div>
 
-              <div className="min-w-0 flex-1 border-l-2 border-dashed border-paper/30 p-4 sm:p-5">
-                <h3 className="font-display text-xl font-bold leading-tight sm:text-2xl">{p.name}</h3>
-                {p.description && <p className="mt-0.5 text-sm text-white/70">{p.description}</p>}
+              {/* Garis sobekan */}
+              <div className="relative h-0" aria-hidden="true">
+                <div className="mx-5 border-t-2 border-dashed border-white/20" />
+                <span className="absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full bg-paper" />
+                <span className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full bg-paper" />
+              </div>
 
+              {/* Bawah: kapan berlaku, contoh harga, tombol */}
+              <div className="p-4 pt-5 sm:p-5 sm:pt-6">
                 {everyDay ? (
-                  <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold"><IconCalendar size={15} className="text-grape" /> Setiap hari</p>
+                  <p className="flex items-center gap-2 text-sm font-semibold"><IconCalendar size={16} className="text-grape" /> Setiap hari</p>
                 ) : (
-                  <div className="mt-3 flex gap-1" role="img" aria-label={`Berlaku ${describeWhen({ ...p, time_from: null, time_to: null, start_date: null, end_date: null })}`}>
+                  <div className="grid grid-cols-7 gap-1.5" role="img" aria-label={`Berlaku ${describeWhen({ ...p, time_from: null, time_to: null, start_date: null, end_date: null })}`}>
                     {PROMO_DAY_ORDER.map((d) => {
                       const on = p.days.includes(d)
                       return (
-                        <span key={d} className={`grid h-7 min-w-0 flex-1 place-items-center rounded-md text-[11px] font-bold sm:h-8 sm:text-xs ${on ? 'bg-grape text-ink' : 'border border-white/20 text-white/35 line-through decoration-white/30'}`}>
+                        <span key={d} className={`grid h-9 place-items-center rounded-lg text-xs font-bold ${on ? 'bg-grape text-ink' : 'bg-white/10 text-white/35'}`}>
                           {PROMO_DAY_LABELS[d]}
                         </span>
                       )
@@ -71,25 +79,24 @@ export default function PromoTickets({ promos, packages }: { promos: Promo[]; pa
                   </div>
                 )}
 
-                <div className="mt-3 space-y-1 text-sm">
-                  {hasTime && (
-                    <p className="flex items-center gap-1.5 font-semibold">
-                      <IconClock size={15} className="text-grape" />
-                      <span>Mulai main {p.time_from ?? '00:00'}–{p.time_to ?? '24:00'}</span>
-                    </p>
-                  )}
-                  {until && <p className="flex items-center gap-1.5 font-semibold text-white/75"><IconCalendar size={15} className="text-grape" /> {until}</p>}
-                </div>
+                {(hasTime || until) && (
+                  <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-semibold">
+                    {hasTime && (
+                      <p className="flex items-center gap-2"><IconClock size={16} className="text-grape" /> Mulai main {p.time_from ?? '00:00'}–{p.time_to ?? '24:00'}</p>
+                    )}
+                    {until && <p className="flex items-center gap-2 text-white/75"><IconCalendar size={16} className="text-grape" /> {until}</p>}
+                  </div>
+                )}
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                <div className="mt-5 flex items-center justify-between gap-3">
                   {ex ? (
-                    <p className="text-sm text-white/70">
-                      {durationLabel(ex.pkg.duration_mins)}:{' '}
-                      <span className="line-through">{rupiah(ex.pkg.price)}</span>{' '}
-                      <span className="font-display text-lg font-bold text-white">{rupiah(ex.pkg.price - ex.discount)}</span>
+                    <p className="min-w-0 leading-tight">
+                      <span className="block text-xs font-semibold text-white/60">Contoh {durationLabel(ex.pkg.duration_mins)}</span>
+                      <span className="text-sm text-white/55 line-through">{rupiah(ex.pkg.price)}</span>{' '}
+                      <span className="font-display text-xl font-bold">{rupiah(ex.pkg.price - ex.discount)}</span>
                     </p>
                   ) : <span />}
-                  <Link href="/booking" className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-ink transition hover:bg-grape">
+                  <Link href="/booking" className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-5 py-3 text-sm font-bold text-ink transition hover:bg-grape">
                     Pakai promo <IconArrow size={16} />
                   </Link>
                 </div>
