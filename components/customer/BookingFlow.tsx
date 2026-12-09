@@ -7,7 +7,7 @@ import { dateLong, durationLabel, relativeDayLabel, rupiah, timeRange, waLink } 
 import { packagesForRoom } from '@/lib/rooms'
 import type { PublicRoom } from '@/lib/server/booking'
 import { addDays, dowOf, isClosedDay, DAY_NAMES, minToHHMM, type Slot } from '@/lib/slots'
-import { describeDiscount, describeWhen, priceWithPromo } from '@/lib/promo'
+import { describeWhen, priceWithPromo } from '@/lib/promo'
 import type { Pkg, Promo, Room, Settings } from '@/lib/types'
 
 export interface InitialPick {
@@ -232,9 +232,12 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
                     {roomPromos.length > 0 && (
                       <ul className="mt-4 space-y-2" aria-label="Promo">
                         {roomPromos.map((x) => (
-                          <li key={x.id} className="rounded-xl border border-grape/40 bg-grape-50 px-3.5 py-2.5 text-sm" data-testid="promo-chip">
-                            <span className="font-bold">{x.name}</span> · {describeDiscount(x)}
-                            <span className="block text-xs text-ink-700">{describeWhen(x)}</span>
+                          <li key={x.id} className="flex items-center gap-3 rounded-xl bg-ink px-3.5 py-2.5 text-white" data-testid="promo-chip">
+                            <span className="grid w-[76px] shrink-0 place-items-center rounded-lg bg-grape px-2 py-1.5 font-display text-lg font-bold leading-none text-ink">{x.discount_type === 'percent' ? `${x.discount_value}%` : `−${x.discount_value / 1000}rb`}</span>
+                            <span className="min-w-0 text-sm">
+                              <span className="block font-bold">{x.name}</span>
+                              <span className="block text-xs text-white/70">{describeWhen(x)}</span>
+                            </span>
                           </li>
                         ))}
                       </ul>
