@@ -21,7 +21,7 @@ function examplePackage(p: Promo, packages: Pkg[]): { pkg: Pkg; discount: number
   for (const pkg of packages) {
     if (p.package_ids.length && !p.package_ids.includes(pkg.id)) continue
     if (p.room_ids.length && pkg.room_id && !p.room_ids.includes(pkg.room_id)) continue
-    const discount = computeDiscount(p, pkg.price)
+    const discount = computeDiscount(p, pkg.price, pkg.duration_mins)
     if (discount <= 0) continue
     if (!best || pkg.price < best.pkg.price) best = { pkg, discount }
   }
@@ -48,7 +48,7 @@ export default function PromoTickets({ promos, packages, now }: { promos: Promo[
                   <span className={`font-display font-bold leading-none tracking-tight ${p.discount_type === 'percent' ? 'text-[28px] sm:text-3xl' : 'text-[20px] sm:text-2xl'}`}>
                     {p.discount_type === 'percent' ? <>{p.discount_value}<span className="text-[0.6em]">%</span></> : <>−{short(p.discount_value)}</>}
                   </span>
-                  <span className="mt-0.5 text-[11px] font-bold leading-none">{p.discount_type === 'percent' ? 'diskon' : 'potongan'}</span>
+                  <span className="mt-0.5 text-[11px] font-bold leading-none">{p.discount_type === 'percent' ? 'diskon' : p.per_hour ? 'per jam' : 'potongan'}</span>
                 </div>
                 <div className="min-w-0 flex-1">
                   <p data-testid="promo-status" className={`mb-1 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${st.live ? 'bg-grape text-ink' : 'bg-white/15 text-white/80'}`}>

@@ -130,7 +130,7 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Re
     // Harga dihitung server dari promo yang berlaku untuk jam mulai ini, bukan dari kiriman browser
     const pricing = parts
       ? promoPricingParts(promos, { roomId: room.id, date: input.date, startMin: slot.start_min }, parts, pkg.price)
-      : promoPricing(promos, { roomId: room.id, packageId: pkg.id, date: input.date, startMin: slot.start_min }, pkg.price)
+      : promoPricing(promos, { roomId: room.id, packageId: pkg.id, date: input.date, startMin: slot.start_min, mins: pkg.duration_mins }, pkg.price)
 
     // Batasi booking aktif per nomor supaya slot tidak diborong
     const mine = (await store.bookingsByPhone(phone, today)).filter((b) => b.status === 'booked' && b.source === 'online')

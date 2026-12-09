@@ -138,7 +138,7 @@ export async function savePromoAction(p: Partial<Promo> & { name: string }): Pro
     if (package_ids.some((id) => !packages.some((x) => x.id === id))) throw new UserError('Ada paket yang tidak ditemukan.')
     if (!p.id && existing.length >= 50) throw new UserError('Maksimal 50 promo. Hapus yang sudah tidak dipakai.')
     return store.savePromo({
-      id: p.id, name, description: String(p.description ?? '').trim().slice(0, 140), discount_type: type, discount_value: value, max_discount: max,
+      id: p.id, name, description: String(p.description ?? '').trim().slice(0, 140), discount_type: type, discount_value: value, max_discount: max, per_hour: type === 'fixed' && p.per_hour === true,
       days, time_from, time_to, start_date, end_date, room_ids, package_ids, is_active: p.is_active !== false,
     })
   })

@@ -111,6 +111,8 @@ create table if not exists pr_promos (
   created_at timestamptz not null default now()
 );
 alter table pr_promos enable row level security;
+-- Potongan rupiah dihitung per jam main (true) atau sekali per booking (false).
+alter table pr_promos add column if not exists per_hour boolean not null default false;
 -- Catatan promo yang berlaku saat booking dibuat. price = harga setelah promo.
 alter table pr_bookings add column if not exists promo_name text not null default '';
 alter table pr_bookings add column if not exists promo_discount int not null default 0;

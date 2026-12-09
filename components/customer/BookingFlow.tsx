@@ -245,7 +245,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
                       <ul className="mt-4 space-y-2" aria-label="Promo">
                         {roomPromos.map((x) => (
                           <li key={x.id} className="flex items-center gap-3 rounded-xl bg-ink px-3.5 py-2.5 text-white" data-testid="promo-chip">
-                            <span className="grid w-[76px] shrink-0 place-items-center rounded-lg bg-grape px-2 py-1.5 font-display text-lg font-bold leading-none text-ink">{x.discount_type === 'percent' ? `${x.discount_value}%` : `−${x.discount_value / 1000}rb`}</span>
+                            <span className="grid w-[76px] shrink-0 place-items-center rounded-lg bg-grape px-2 py-1.5 font-display text-lg font-bold leading-none text-ink">{x.discount_type === 'percent' ? `${x.discount_value}%` : `−${x.discount_value / 1000}rb`}{x.discount_type === 'fixed' && x.per_hour && <span className="mt-0.5 text-[10px] font-bold leading-none">per jam</span>}</span>
                             <span className="min-w-0 text-sm">
                               <span className="block font-bold">{x.name}</span>
                               <span className="block text-xs text-white/70">{describeWhen(x)}</span>

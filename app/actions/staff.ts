@@ -148,7 +148,7 @@ export async function createWalkinAction(input: WalkinInput): Promise<Res<Bookin
     if (hasConflict(start, end, occ, 0)) throw new UserError('Jam itu bentrok dengan booking lain. Lihat jadwal hari ini.')
 
     // Promo dihitung dari jam mulai sesi ini; kasir tidak perlu memasukkannya manual
-    const pricing = promoPricing((await store.listPromos()).filter((p) => p.is_active), { roomId: room.id, packageId: pkg.id, date: now.date, startMin: start }, pkg.price)
+    const pricing = promoPricing((await store.listPromos()).filter((p) => p.is_active), { roomId: room.id, packageId: pkg.id, date: now.date, startMin: start, mins: pkg.duration_mins }, pkg.price)
     return store.insertBooking({
       code: makeCode(), room_id: room.id, package_id: pkg.id, package_name: pkg.name, customer_name: name, phone: phone || '', pax,
       date: now.date, start_min: start, end_min: end, status: input.startNow ? 'playing' : 'booked', source: 'walkin',

@@ -86,8 +86,14 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
       return (data ?? []) as Promo[]
     },
     async savePromo(p) {
-      const q = p.id ? db.from('pr_promos').update(p).eq('id', p.id) : db.from('pr_promos').insert(p)
-      const { data, error } = await q.select().single()
+      const run = (row: typeof p) => (row.id ? db.from('pr_promos').update(row).eq('id', row.id) : db.from('pr_promos').insert(row)).select().single()
+      let { data, error } = await run(p)
+      // Kolom per_hour belum ada (SQL belum dijalankan): promo biasa tetap bisa disimpan, "per jam" tidak.
+      if (error && /per_hour/i.test(error.message)) {
+        if (p.per_hour) throw new Error('Database belum punya kolom "per jam" untuk promo. Jalankan baris `alter table pr_promos add column if not exists per_hour ...` di bawah supabase/playroom.sql lewat Supabase > SQL Editor.')
+        const { per_hour: _omit, ...rest } = p
+        ;({ data, error } = await run(rest))
+      }
       if (error && (MISSING.test(error.message) || error.code === '42P01')) {
         throw new Error('Tabel promo belum ada di database. Jalankan bagian "promo" di bawah supabase/playroom.sql lewat Supabase > SQL Editor.')
       }

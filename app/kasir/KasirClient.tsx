@@ -323,7 +323,7 @@ function WalkinModal({ data, onClose, onDone }: { data: KasirData; onClose: () =
   const [err, setErr] = useState('')
   const [pending, start] = useTransition()
   const startAt = now ? Math.floor(data.now.minutes / 5) * 5 : (() => { const [h, m] = time.split(':').map(Number); return h * 60 + m })()
-  const priceOf = (p: Pkg) => priceWithPromo(data.promos, { roomId, packageId: p.id, date: data.now.date, startMin: startAt }, p.price)
+  const priceOf = (p: Pkg) => priceWithPromo(data.promos, { roomId, packageId: p.id, date: data.now.date, startMin: startAt, mins: p.duration_mins }, p.price)
   const submit = () =>
     start(async () => {
       setErr('')

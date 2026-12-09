@@ -114,6 +114,8 @@ export interface Promo {
   discount_value: number
   /** Batas potongan untuk promo persen (rupiah). null = tanpa batas. */
   max_discount: number | null
+  /** Hanya untuk potongan rupiah: true = dipotong setiap jam main, false/kosong = sekali per booking. */
+  per_hour?: boolean
   /** Hari berlaku, 0 = Minggu. */
   days: number[]
   /** Jam mulai main yang dapat promo, "HH:MM". Mulai dari time_from sampai sebelum time_to. */

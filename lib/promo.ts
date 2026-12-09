@@ -11,6 +11,8 @@ export interface PromoContext {
   date: string // YYYY-MM-DD
   /** Menit sejak 00:00 saat sesi dimulai. Jam promo dicocokkan dengan jam mulai main. */
   startMin: number
+  /** Lama sesi (menit), untuk promo rupiah yang dipotong per jam. Kosong dianggap 60. */
+  mins?: number
 }
 
 const toMin = (t: string | null): number | null => {
@@ -35,7 +37,7 @@ export function isPromoApplicable(p: Promo, ctx: PromoContext): boolean {
 }
 
 /** Potongan untuk harga tertentu. Selalu bulat dan antara 0 dan harga. */
-export function computeDiscount(p: Promo, price: number): number {
+export function computeDiscount(p: Promo, price: number, mins = 60): number {
   if (!(price > 0)) return 0
   let d: number
   if (p.discount_type === 'percent') {
@@ -43,6 +45,7 @@ export function computeDiscount(p: Promo, price: number): number {
     if (p.max_discount && p.max_discount > 0) d = Math.min(d, p.max_discount)
   } else {
     d = Math.max(p.discount_value, 0)
+    if (p.per_hour) d = (d * Math.max(mins, 0)) / 60
   }
   return Math.min(Math.max(Math.floor(d), 0), price)
 }
@@ -60,7 +63,7 @@ export function priceWithPromo(promos: Promo[], ctx: PromoContext, original: num
   let best: { promo: Promo; discount: number } | null = null
   for (const p of promos) {
     if (!isPromoApplicable(p, ctx)) continue
-    const d = computeDiscount(p, original)
+    const d = computeDiscount(p, original, ctx.mins)
     if (d <= 0) continue
     if (!best || d > best.discount || (d === best.discount && p.id < best.promo.id)) best = { promo: p, discount: d }
   }
@@ -77,7 +80,7 @@ export function priceWithPromoParts(promos: Promo[], ctx: Omit<PromoContext, 'pa
     if (!isPromoApplicable({ ...p, package_ids: [] }, { ...ctx, packageId: '' })) continue
     const scoped = p.package_ids.length ? parts.filter((x) => p.package_ids.includes(x.id)) : parts
     if (scoped.length === 0) continue
-    const d = computeDiscount(p, scoped.reduce((a, x) => a + x.price, 0))
+    const d = computeDiscount(p, scoped.reduce((a, x) => a + x.price, 0), scoped.reduce((a, x) => a + x.duration_mins, 0))
     if (d <= 0) continue
     if (!best || d > best.discount || (d === best.discount && p.id < best.promo.id)) best = { promo: p, discount: d }
   }
@@ -89,7 +92,7 @@ const rp = (n: number) => 'Rp ' + n.toLocaleString('id-ID')
 /** "Diskon 20% (maks Rp 15.000)" atau "Potongan Rp 10.000". */
 export function describeDiscount(p: Promo): string {
   if (p.discount_type === 'percent') return `Diskon ${p.discount_value}%${p.max_discount ? ` (maks ${rp(p.max_discount)})` : ''}`
-  return `Potongan ${rp(p.discount_value)}`
+  return `Potongan ${rp(p.discount_value)}${p.per_hour ? ' per jam' : ''}`
 }
 
 const DAY_FULL = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']

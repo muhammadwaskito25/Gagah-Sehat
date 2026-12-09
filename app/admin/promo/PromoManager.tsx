@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from 'react'
 import { deletePromoAction, listPackagesAdminAction, listPromosAdminAction, listRoomsAdminAction, savePromoAction, type AdminRoom } from '@/app/actions/admin'
 import Modal from '@/components/ui/Modal'
+import { rupiah } from '@/lib/format'
 import { describeDiscount, describeWhen, PROMO_DAY_LABELS, PROMO_DAY_ORDER } from '@/lib/promo'
 import type { Pkg, Promo } from '@/lib/types'
 
@@ -108,7 +109,7 @@ export function PromoModal({ draft, rooms, pkgs, onClose, onSaved }: { draft: Dr
         <div>
           <span className="label">Potongan</span>
           <div className="flex gap-2">
-            <button type="button" aria-pressed={d.discount_type === 'percent'} className={pill(d.discount_type === 'percent')} onClick={() => setD({ ...d, discount_type: 'percent' })}>Persen (%)</button>
+            <button type="button" aria-pressed={d.discount_type === 'percent'} className={pill(d.discount_type === 'percent')} onClick={() => setD({ ...d, discount_type: 'percent', per_hour: false })}>Persen (%)</button>
             <button type="button" aria-pressed={d.discount_type === 'fixed'} className={pill(d.discount_type === 'fixed')} onClick={() => setD({ ...d, discount_type: 'fixed', max_discount: null })}>Rupiah</button>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-3">
@@ -123,6 +124,20 @@ export function PromoModal({ draft, rooms, pkgs, onClose, onSaved }: { draft: Dr
               </div>
             )}
           </div>
+          {d.discount_type === 'fixed' && (
+            <div className="mt-3">
+              <span className="label">Potongan dihitung</span>
+              <div className="flex gap-2">
+                <button type="button" aria-pressed={!d.per_hour} className={pill(!d.per_hour)} onClick={() => setD({ ...d, per_hour: false })}>Sekali per booking</button>
+                <button type="button" aria-pressed={!!d.per_hour} className={pill(!!d.per_hour)} onClick={() => setD({ ...d, per_hour: true })}>Setiap jam</button>
+              </div>
+              <p className="mt-1.5 text-xs text-ink-500">
+                {d.per_hour
+                  ? `Contoh: ${rupiah(d.discount_value ?? 0)} × 3 jam = potong ${rupiah((d.discount_value ?? 0) * 3)}.`
+                  : `Contoh: booking 1 jam atau 3 jam sama-sama dipotong ${rupiah(d.discount_value ?? 0)}.`}
+              </p>
+            </div>
+          )}
         </div>
 
         <div>

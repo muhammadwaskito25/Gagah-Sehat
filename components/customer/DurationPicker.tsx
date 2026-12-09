@@ -33,11 +33,16 @@ export default function DurationPicker({ step, max, mins, onChange, quote, promo
         <button type="button" className={btn} aria-label={`Kurangi ${durationLabel(step)}`} disabled={mins - step < step} onClick={() => onChange(mins - step)}>
           <IconMinus size={22} />
         </button>
-        <div className="min-w-0 text-center" aria-live="polite">
-          <p className="font-display text-4xl font-bold leading-none sm:text-5xl" data-testid="duration-label">{durationLabel(mins)}</p>
+        <p className="min-w-0 text-center font-display text-4xl font-bold leading-none sm:text-5xl" data-testid="duration-label" aria-live="polite">{durationLabel(mins)}</p>
+        <button type="button" className={btn} aria-label={`Tambah ${durationLabel(step)}`} disabled={!ok(mins + step)} onClick={() => onChange(mins + step)}>
+          <IconPlus size={22} />
+        </button>
+      </div>
+
+      <div className="mt-3 border-t border-ink-100 pt-3 text-center" aria-live="polite">
           {quote ? (
             <>
-              <p className="mt-2 text-xl font-bold">
+              <p className="text-xl font-bold">
                 {promo ? (
                   <>
                     <span className="mr-1.5 text-base font-semibold text-ink-500 line-through">{rupiah(quote.price)}</span>
@@ -50,12 +55,8 @@ export default function DurationPicker({ step, max, mins, onChange, quote, promo
               {promo && <p className="mt-0.5 text-xs font-semibold text-grape-600">Promo {promo.name}</p>}
             </>
           ) : (
-            <p className="mt-2 text-sm font-semibold text-danger">Durasi ini tidak tersedia</p>
+            <p className="text-sm font-semibold text-danger">Durasi ini tidak tersedia</p>
           )}
-        </div>
-        <button type="button" className={btn} aria-label={`Tambah ${durationLabel(step)}`} disabled={!ok(mins + step)} onClick={() => onChange(mins + step)}>
-          <IconPlus size={22} />
-        </button>
       </div>
 
       {chips.length > 0 && (
