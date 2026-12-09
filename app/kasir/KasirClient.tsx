@@ -146,11 +146,8 @@ export default function KasirClient({ staffName, isAdmin, initial = null }: { st
       <header className="sticky top-0 z-30 border-b border-ink-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <LogoMark size={34} />
-            <div className="leading-tight">
-              <p className="font-display text-lg font-bold">{data.settings.brand_name}</p>
-              <p className="text-xs font-semibold text-ink-500">Kasir · {staffName}</p>
-            </div>
+            <LogoMark size={32} label={data.settings.brand_name} />
+            <p className="border-l border-ink-200 pl-3 text-xs font-semibold text-ink-500">Kasir · {staffName}</p>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setSound((s) => { const n = !s; if (n) beep(); return n })} aria-pressed={sound} className={`btn ${sound ? 'bg-lemon' : 'bg-ink-100'} !px-3`} title="Bunyi saat ada booking baru">

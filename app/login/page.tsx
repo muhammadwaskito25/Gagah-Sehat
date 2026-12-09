@@ -14,12 +14,9 @@ export default async function LoginPage() {
   return (
     <main className="grid min-h-screen place-items-center px-5 py-10">
       <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center gap-3">
-          <LogoMark size={44} />
-          <div>
-            <p className="font-display text-2xl font-bold leading-none">{settings.brand_name}</p>
-            <p className="mt-1 text-sm font-semibold text-ink-500">Masuk untuk kasir dan admin</p>
-          </div>
+        <div className="mb-6">
+          <LogoMark size={56} label={settings.brand_name} />
+          <p className="mt-2 text-sm font-semibold text-ink-500">Masuk untuk kasir dan admin</p>
         </div>
         <div className="rounded-chunk border border-ink-200 bg-white p-6 shadow-sticker">
           <LoginForm />

@@ -9,7 +9,7 @@ export const packagesForRoom = (packages: Pkg[], roomId: string): Pkg[] => packa
 export const cheapestOf = (packages: Pkg[]): Pkg | null => (packages.length ? [...packages].sort((a, b) => a.price - b.price || a.duration_mins - b.duration_mins)[0] : null)
 export const shortestOf = (packages: Pkg[]): Pkg | null => (packages.length ? [...packages].sort((a, b) => a.duration_mins - b.duration_mins || a.price - b.price)[0] : null)
 
-const isFirst = (room: Room, all: Room[]) => [...all].sort((a, b) => a.sort - b.sort)[0]?.id === room.id
+export const isFirst = (room: Room, all: Room[]) => [...all].sort((a, b) => a.sort - b.sort)[0]?.id === room.id
 
 /** Foto yang tersimpan untuk ruangan ini (tanpa foto contoh). `all` = semua ruangan, termasuk yang nonaktif. */
 export function storedPhotos(settings: Settings, room: Room, all: Room[]): string[] {

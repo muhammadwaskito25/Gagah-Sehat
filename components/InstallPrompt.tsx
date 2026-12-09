@@ -2,7 +2,6 @@
 
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { LogoMark } from '@/components/Brand'
 import { IconX } from '@/components/icons'
 
 const KEY = 'pr_install_dismissed'
@@ -81,7 +80,8 @@ export default function InstallPrompt() {
 export function InstallBanner({ mode, onClose, onInstall }: { mode: 'ios' | 'android'; onClose: () => void; onInstall: () => void }) {
   return (
     <div role="dialog" aria-label="Pasang aplikasi" className="pop fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink p-3 pr-2 text-white shadow-2xl">
-      <span className="shrink-0 overflow-hidden rounded-xl bg-white p-0.5"><LogoMark size={44} /></span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/apple-touch-icon.png" alt="" width={48} height={48} className="shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1">
         <p className="font-display text-lg font-bold leading-tight">Pasang Aplikasi</p>
         {mode === 'ios' ? (

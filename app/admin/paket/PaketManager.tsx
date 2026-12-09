@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import { deletePackageAction, listPackagesAdminAction, listRoomsAdminAction, savePackageAction, saveRoomAction, type AdminRoom } from '@/app/actions/admin'
+import { deletePackageAction, deleteRoomAction, listPackagesAdminAction, listRoomsAdminAction, savePackageAction, saveRoomAction, type AdminRoom } from '@/app/actions/admin'
 import Modal from '@/components/ui/Modal'
 import { durationLabel, rupiah } from '@/lib/format'
 import type { Pkg } from '@/lib/types'
@@ -125,6 +125,16 @@ function RoomCard({ room, isFirst, onSaved, onCancel }: { room: AdminRoom; isFir
         <div className="mt-4 flex items-center gap-3">
           <button className="btn-primary" disabled={pending}>{pending ? 'Menyimpan…' : room.id ? 'Simpan ruangan' : 'Buat ruangan'}</button>
           {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Batal</button>}
+          {room.id && (
+            <button type="button" className="btn-danger ml-auto" disabled={pending} onClick={() => {
+              if (!window.confirm(`Hapus ruangan "${room.name}"? Paket khusus ruangan ini dan fotonya ikut terhapus.`)) return
+              start(async () => {
+                const res = await deleteRoomAction(room.id)
+                if (res.ok) await onSaved()
+                else setMsg(res.error)
+              })
+            }}>Hapus ruangan</button>
+          )}
           {msg && <span className="text-sm font-bold" role="status">{msg}</span>}
         </div>
       </form>

@@ -62,6 +62,11 @@ export function createMemoryStore(): Store {
       m.rooms.push(room)
       return clone(room)
     },
+    async countRoomBookings(id) { return m.bookings.filter((b) => b.room_id === id).length },
+    async deleteRoom(id) {
+      m.rooms = m.rooms.filter((r) => r.id !== id)
+      m.packages = m.packages.filter((p) => p.room_id !== id)
+    },
     async listPackages() { return clone([...m.packages].sort((a, b) => a.sort - b.sort)) },
     async savePackage(raw) {
       const p = defined(raw)

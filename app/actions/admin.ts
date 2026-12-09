@@ -4,7 +4,7 @@ import { requireStaffAction } from '@/lib/server/auth'
 import { isDateString } from '@/lib/server/booking'
 import { hashPasswordSync } from '@/lib/server/password'
 import { DEFAULT_SETTINGS } from '@/lib/defaults'
-import { storedPhotos } from '@/lib/rooms'
+import { isFirst, storedPhotos } from '@/lib/rooms'
 import { getStore, type Store } from '@/lib/server/store'
 import { addDays, dowOf, hhmmToMin, nowIn } from '@/lib/slots'
 import { ACTIVE_STATUSES, bookingTotal, type Booking, type DayHours, type PayMethod, type Pkg, type PublicStaff, type Role, type Room, type Settings } from '@/lib/types'
@@ -161,6 +161,28 @@ export async function saveRoomAction(r: Partial<Room> & { name: string }): Promi
     const store = await getStore()
     const sort = r.id ? Math.floor(Number(r.sort)) || 1 : (await store.listRooms()).length + 1
     return store.saveRoom({ id: r.id || undefined, name, description: String(r.description ?? '').slice(0, 300), features, capacity, is_active: r.is_active !== false, sort })
+  })
+}
+
+export async function deleteRoomAction(id: string): Promise<Res> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    const store = await getStore()
+    const [rooms, settings] = await Promise.all([store.listRooms(), store.getSettings()])
+    const room = rooms.find((r) => r.id === id)
+    if (!room) throw new UserError('Ruangan tidak ditemukan.')
+    if (rooms.length <= 1) throw new UserError('Minimal harus ada satu ruangan. Ubah saja ruangan ini kalau mau diganti.')
+    const used = await store.countRoomBookings(id)
+    if (used > 0) {
+      throw new UserError(`Ruangan ini sudah punya ${used} booking, jadi tidak bisa dihapus supaya riwayat dan laporannya tetap utuh. Matikan centang "Aktif" supaya tidak tampil ke pelanggan.`)
+    }
+    const photos = storedPhotos(settings, room, rooms)
+    await store.deleteRoom(id)
+    // Bersihkan foto: daftar di pengaturan dulu, file belakangan (file yatim tidak masalah)
+    const { [id]: _gone, ...rest } = settings.room_photos ?? {}
+    await store.saveSettings({ room_photos: rest, ...(isFirst(room, rooms) ? { photos: [] } : {}) })
+    await Promise.all(photos.map((u) => store.removePhoto(u).catch(() => {})))
+    return undefined
   })
 }
 

@@ -25,6 +25,10 @@ export interface Store {
 
   listRooms(): Promise<Room[]>
   saveRoom(room: Partial<Room> & { name: string }): Promise<Room>
+  /** Jumlah booking (semua status) yang pernah memakai ruangan ini. */
+  countRoomBookings(id: string): Promise<number>
+  /** Hapus ruangan beserta paket khusus ruangan itu. Booking tidak ikut dihapus, jadi cek countRoomBookings dulu. */
+  deleteRoom(id: string): Promise<void>
 
   listPackages(): Promise<Pkg[]>
   savePackage(pkg: Partial<Pkg> & { name: string }): Promise<Pkg>

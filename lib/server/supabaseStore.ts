@@ -77,6 +77,16 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
       return data as Room
     },
 
+    async countRoomBookings(id) {
+      const { count, error } = await db.from('pr_bookings').select('id', { count: 'exact', head: true }).eq('room_id', id)
+      if (error) fail(error)
+      return count ?? 0
+    },
+    async deleteRoom(id) {
+      const { error } = await db.from('pr_rooms').delete().eq('id', id)
+      if (error) fail(error)
+    },
+
     async listPackages() {
       await seedOnce()
       const { data, error } = await db.from('pr_packages').select('*').order('sort')
