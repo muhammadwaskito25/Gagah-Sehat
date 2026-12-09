@@ -1,4 +1,4 @@
-import { dowOf } from './slots'
+import { addDays, dowOf, type Clock } from './slots'
 import type { Pkg, Promo } from './types'
 
 export const PROMO_DAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
@@ -130,4 +130,31 @@ export function describeWhen(p: Promo): string {
   else if (p.end_date) parts.push(`sampai ${dayMonth(p.end_date)}`)
   else if (p.start_date) parts.push(`mulai ${dayMonth(p.start_date)}`)
   return parts.length ? parts.join(', ') : 'Setiap hari'
+}
+
+export type PromoStatus =
+  | { live: true; until: string | null }
+  | { live: false; label: string }
+
+/**
+ * Apakah promo sedang berlaku sekarang (hari, jam, periode), dan kalau belum, kapan mulai berlaku lagi.
+ * Tidak melihat ruangan/paket, hanya jadwalnya.
+ */
+export function promoStatus(p: Promo, now: Clock): PromoStatus {
+  const from = toMin(p.time_from) ?? 0
+  const to = toMin(p.time_to) ?? 1440
+  const first = p.start_date && p.start_date > now.date ? p.start_date : now.date
+  for (let i = 0; i < 14; i++) {
+    const date = addDays(first, i)
+    if (p.end_date && date > p.end_date) break
+    if (p.days.length > 0 && p.days.length < 7 && !p.days.includes(dowOf(date))) continue
+    if (date === now.date) {
+      if (now.minutes >= to) continue
+      if (now.minutes >= from) return { live: true, until: p.time_to && to < 1440 ? p.time_to : null }
+    }
+    const diff = Math.round((Date.parse(date + 'T00:00:00Z') - Date.parse(now.date + 'T00:00:00Z')) / 86400000)
+    const when = diff === 0 ? 'hari ini' : diff === 1 ? 'besok' : diff < 7 ? DAY_FULL[dowOf(date)] : `${dayMonth(date)}`
+    return { live: false, label: `Mulai ${when}${from > 0 ? ` jam ${p.time_from}` : ''}` }
+  }
+  return { live: false, label: 'Belum berlaku' }
 }

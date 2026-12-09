@@ -8,7 +8,7 @@ import { IconArrow } from '@/components/icons'
 import { getPublicInfo, slotsFor } from '@/lib/server/booking'
 import { getStore } from '@/lib/server/store'
 import { packagesForRoom, shortestOf } from '@/lib/rooms'
-import { isClosedDay } from '@/lib/slots'
+import { isClosedDay, nowIn } from '@/lib/slots'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,7 +53,7 @@ export default async function HomePage() {
           <Link href="/booking" className="btn-primary mt-8 !px-12 !py-4 !text-xl">Book <IconArrow size={20} /></Link>
         </section>
 
-        <PromoTickets promos={promos} packages={packages} />
+        <PromoTickets promos={promos} packages={packages} now={nowIn(settings.timezone)} />
 
         <section id="ruangan" className="mx-auto max-w-3xl px-5">
           <RoomShowcase rooms={rooms} today={today} availability={availability} />
