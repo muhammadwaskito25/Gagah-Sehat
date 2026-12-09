@@ -20,7 +20,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
   } catch (e) {
     return <SetupProblem message={e instanceof Error ? e.message : String(e)} />
   }
-  const { settings, rooms, packages, today } = info
+  const { settings, rooms, packages, promos, today } = info
   if (rooms.length === 0) return <ComingSoon name={settings.brand_name} whatsapp={settings.whatsapp} />
 
   // Dari beranda: ?ruangan=… (pilih ruangan) dan ?paket=…&tanggal=…&jam=… (jam dari kartu "Kosong hari ini")
@@ -39,7 +39,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
     <div className="flex min-h-screen flex-col">
       <SiteHeader name={settings.brand_name} />
       <main className="flex-1 pt-4 sm:pt-8">
-        <BookingFlow settings={settings} rooms={rooms} packages={packages} today={today} initial={initial} initialRoomId={picked?.id} />
+        <BookingFlow settings={settings} rooms={rooms} packages={packages} promos={promos} today={today} initial={initial} initialRoomId={picked?.id} />
         <div className="mx-auto mt-20 max-w-6xl px-5">
           <InfoSections settings={settings} rooms={rooms} />
         </div>

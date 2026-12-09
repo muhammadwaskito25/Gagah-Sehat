@@ -45,6 +45,9 @@ export interface Booking {
   extra_mins: number
   extra_price: number
   discount: number
+  /** Nama promo yang berlaku saat booking dibuat dan nilai potongannya. `price` sudah setelah promo. */
+  promo_name?: string
+  promo_discount?: number
   paid: boolean
   pay_method: PayMethod | null
   paid_amount: number
@@ -98,3 +101,24 @@ export type PublicStaff = Omit<Staff, 'password_hash'>
 export const ACTIVE_STATUSES: BookingStatus[] = ['booked', 'playing']
 export const bookingTotal = (b: Pick<Booking, 'price' | 'extra_price' | 'discount'>) =>
   Math.max(0, b.price + b.extra_price - b.discount)
+
+/** Promo berjadwal. Daftar kosong (days, room_ids, package_ids) = berlaku untuk semua. */
+export interface Promo {
+  id: string
+  name: string
+  description: string
+  discount_type: 'percent' | 'fixed'
+  discount_value: number
+  /** Batas potongan untuk promo persen (rupiah). null = tanpa batas. */
+  max_discount: number | null
+  /** Hari berlaku, 0 = Minggu. */
+  days: number[]
+  /** Jam mulai main yang dapat promo, "HH:MM". Mulai dari time_from sampai sebelum time_to. */
+  time_from: string | null
+  time_to: string | null
+  start_date: string | null
+  end_date: string | null
+  room_ids: string[]
+  package_ids: string[]
+  is_active: boolean
+}

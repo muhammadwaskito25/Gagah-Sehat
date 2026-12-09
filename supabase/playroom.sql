@@ -85,3 +85,27 @@ alter table pr_staff enable row level security;
 
 -- Database lama (dibuat sebelum ada paket per ruangan): jalankan baris ini sekali. Aman diulang.
 alter table pr_packages add column if not exists room_id uuid references pr_rooms(id) on delete cascade;
+
+-- ───────────── Promo berjadwal ─────────────
+-- Jalankan sekali (aman diulang). Array kosong (days, room_ids, package_ids) = berlaku untuk semua.
+create table if not exists pr_promos (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  description text not null default '',
+  discount_type text not null default 'percent' check (discount_type in ('percent','fixed')),
+  discount_value int not null check (discount_value > 0),
+  max_discount int check (max_discount is null or max_discount > 0),
+  days int[] not null default '{}',
+  time_from text,
+  time_to text,
+  start_date date,
+  end_date date,
+  room_ids uuid[] not null default '{}',
+  package_ids uuid[] not null default '{}',
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table pr_promos enable row level security;
+-- Catatan promo yang berlaku saat booking dibuat. price = harga setelah promo.
+alter table pr_bookings add column if not exists promo_name text not null default '';
+alter table pr_bookings add column if not exists promo_discount int not null default 0;

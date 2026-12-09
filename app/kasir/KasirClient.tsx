@@ -9,11 +9,12 @@ import {
 import { LogoMark } from '@/components/Brand'
 import { IconBell, IconChat, IconClock, IconLogout, IconPlus, IconUsers } from '@/components/icons'
 import Modal from '@/components/ui/Modal'
+import { priceWithPromo } from '@/lib/promo'
 import { packagesForRoom } from '@/lib/rooms'
 import { waTemplates } from '@/lib/waTemplates'
 import { addDays, minToHHMM } from '@/lib/slots'
 import { dateLong, dateShort, durationLabel, phoneDisplay, rupiah, timeRange, waLink } from '@/lib/format'
-import { bookingTotal, type Booking, type BookingStatus, type PayMethod } from '@/lib/types'
+import { bookingTotal, type Booking, type BookingStatus, type PayMethod, type Pkg } from '@/lib/types'
 
 const POLL_MS = 15_000
 
@@ -282,6 +283,7 @@ function BookingCard({ b, roomName, nowMin, disabled, isAdmin, onStatus, onPay, 
         <div className="text-right">
           <p className="font-display text-2xl font-bold">{rupiah(total)}</p>
           {b.discount > 0 && <p className="text-xs font-semibold text-ink-500">diskon {rupiah(b.discount)}</p>}
+          {b.promo_name && (b.promo_discount ?? 0) > 0 && <p className="text-xs font-bold text-grape-600" data-testid="promo-line">Promo {b.promo_name} −{rupiah(b.promo_discount!)}</p>}
           {b.extra_mins > 0 && <p className="text-xs font-semibold text-ink-500">+{b.extra_mins} mnt ({rupiah(b.extra_price)})</p>}
           {remaining !== null && (
             <p className={`mt-1 inline-flex items-center gap-1 text-sm font-bold ${over ? 'text-danger' : remaining <= 10 ? 'text-tangerine' : 'text-grape-600'}`}>
@@ -320,6 +322,8 @@ function WalkinModal({ data, onClose, onDone }: { data: KasirData; onClose: () =
   const [pax, setPax] = useState(2)
   const [err, setErr] = useState('')
   const [pending, start] = useTransition()
+  const startAt = now ? Math.floor(data.now.minutes / 5) * 5 : (() => { const [h, m] = time.split(':').map(Number); return h * 60 + m })()
+  const priceOf = (p: Pkg) => priceWithPromo(data.promos, { roomId, packageId: p.id, date: data.now.date, startMin: startAt }, p.price)
   const submit = () =>
     start(async () => {
       setErr('')
@@ -348,7 +352,7 @@ function WalkinModal({ data, onClose, onDone }: { data: KasirData; onClose: () =
             {roomPkgs.map((p) => (
               <button type="button" key={p.id} onClick={() => setPkgId(p.id)} aria-pressed={p.id === pkgId} className={`rounded-xl border p-2.5 text-left ${p.id === pkgId ? 'border-grape bg-grape text-ink' : 'border-ink-200'}`}>
                 <span className="block text-sm font-bold">{p.name}</span>
-                <span className="block text-xs">{rupiah(p.price)}</span>
+                {(() => { const pp = priceOf(p); return pp.promo ? <span className="block text-xs" data-testid="walkin-promo"><span className="line-through opacity-60">{rupiah(p.price)}</span> {rupiah(pp.price)}</span> : <span className="block text-xs">{rupiah(p.price)}</span> })()}
               </button>
             ))}
           </div>
@@ -430,7 +434,7 @@ function ExtendModal({ b, onClose, onDone }: { b: Booking; onClose: () => void; 
   const [err, setErr] = useState('')
   const [pending, start] = useTransition()
   const base = b.end_min - b.start_min - b.extra_mins
-  const perMin = base > 0 ? b.price / base : 0
+  const perMin = base > 0 ? (b.price + (b.promo_discount ?? 0)) / base : 0 // tambahan waktu memakai tarif normal
   return (
     <Modal title="Tambah waktu" onClose={onClose}>
       <p className="text-ink-700">Berakhir pukul <b>{minToHHMM(b.end_min)}</b>. Biaya tambahan mengikuti tarif paket.</p>

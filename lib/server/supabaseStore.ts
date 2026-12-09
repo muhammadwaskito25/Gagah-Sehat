@@ -1,13 +1,15 @@
 import { createClient, type PostgrestError } from '@supabase/supabase-js'
 import { DEFAULT_PACKAGES, DEFAULT_ROOM, DEFAULT_SETTINGS } from '../defaults'
 import { makeCode } from '../slots'
-import type { Booking, Pkg, Room, Settings, Staff } from '../types'
+import type { Booking, Pkg, Promo, Room, Settings, Staff } from '../types'
 import { SlotTakenError, stripStaff, type NewBooking, type Store } from './store'
 
 function fail(error: PostgrestError | null, fallback = 'Database error'): never {
   if (error?.code === '23P01') throw new SlotTakenError()
   throw new Error(error?.message || fallback)
 }
+
+const MISSING = /pr_promos|promo_name|promo_discount|schema cache/i
 
 export function createSupabaseStore(url: string, serviceKey: string): Store {
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -75,6 +77,26 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
       const { data, error } = await q.select().single()
       if (error) fail(error)
       return data as Room
+    },
+
+    async listPromos() {
+      const { data, error } = await db.from('pr_promos').select('*').order('created_at')
+      // Tabel belum dibuat (SQL promo belum dijalankan): anggap belum ada promo, jangan matikan booking.
+      if (error) { if (MISSING.test(error.message) || error.code === '42P01') return []; fail(error) }
+      return (data ?? []) as Promo[]
+    },
+    async savePromo(p) {
+      const q = p.id ? db.from('pr_promos').update(p).eq('id', p.id) : db.from('pr_promos').insert(p)
+      const { data, error } = await q.select().single()
+      if (error && (MISSING.test(error.message) || error.code === '42P01')) {
+        throw new Error('Tabel promo belum ada di database. Jalankan bagian "promo" di bawah supabase/playroom.sql lewat Supabase > SQL Editor.')
+      }
+      if (error) fail(error)
+      return data as Promo
+    },
+    async deletePromo(id) {
+      const { error } = await db.from('pr_promos').delete().eq('id', id)
+      if (error) fail(error)
     },
 
     async countRoomBookings(id) {

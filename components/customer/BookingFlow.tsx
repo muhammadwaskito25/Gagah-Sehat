@@ -7,7 +7,8 @@ import { dateLong, durationLabel, relativeDayLabel, rupiah, timeRange, waLink } 
 import { packagesForRoom } from '@/lib/rooms'
 import type { PublicRoom } from '@/lib/server/booking'
 import { addDays, dowOf, isClosedDay, DAY_NAMES, minToHHMM, type Slot } from '@/lib/slots'
-import type { Pkg, Room, Settings } from '@/lib/types'
+import { describeDiscount, describeWhen, priceWithPromo } from '@/lib/promo'
+import type { Pkg, Promo, Room, Settings } from '@/lib/types'
 
 export interface InitialPick {
   roomId: string
@@ -21,6 +22,8 @@ interface Props {
   rooms: PublicRoom[]
   /** Semua paket online. Yang tampil mengikuti ruangan terpilih. */
   packages: Pkg[]
+  /** Promo yang sedang aktif (harga akhir tetap dihitung ulang server). */
+  promos?: Promo[]
   today: string
   /** Jam yang sudah dipilih dari beranda (langsung ke langkah data). */
   initial?: InitialPick | null
@@ -30,7 +33,7 @@ interface Props {
 
 const STEPS = ['Pilihan', 'Waktu', 'Data kamu'] as const
 
-export default function BookingFlow({ settings, rooms, packages: allPackages, today, initial = null, initialRoomId }: Props) {
+export default function BookingFlow({ settings, rooms, packages: allPackages, promos = [], today, initial = null, initialRoomId }: Props) {
   const [step, setStep] = useState<1 | 2 | 3>(initial ? 3 : 1)
   const [roomId, setRoomId] = useState<string>(initial?.roomId ?? initialRoomId ?? rooms[0].id)
   const [pkgId, setPkgId] = useState<string>(initial?.packageId ?? '')
@@ -53,6 +56,12 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
   const packages = useMemo(() => packagesForRoom(allPackages, room.id), [allPackages, room.id])
   const pkg = packages.find((p) => p.id === pkgId) ?? null
   const maxPax = Math.min(settings.max_pax, room.capacity)
+  /** Harga satu paket pada jam mulai tertentu (promo bergantung hari dan jam mulai). */
+  const priceOf = useCallback(
+    (p: Pkg, sm: number | null) => (sm === null ? { price: p.price, original: p.price, discount: 0, promo: null as Promo | null } : priceWithPromo(promos, { roomId: room.id, packageId: p.id, date, startMin: sm }, p.price)),
+    [promos, room.id, date],
+  )
+  const roomPromos = useMemo(() => promos.filter((x) => (x.room_ids.length === 0 || x.room_ids.includes(room.id))), [promos, room.id])
   const dates = useMemo(() => {
     const n = Math.min(settings.max_advance_days, 30)
     return Array.from({ length: n + 1 }, (_, i) => addDays(today, i))
@@ -220,6 +229,16 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                     </ul>
 
                     <h3 className="mt-10 font-display text-2xl font-bold">Mau main berapa lama?</h3>
+                    {roomPromos.length > 0 && (
+                      <ul className="mt-4 space-y-2" aria-label="Promo">
+                        {roomPromos.map((x) => (
+                          <li key={x.id} className="rounded-xl border border-grape/40 bg-grape-50 px-3.5 py-2.5 text-sm" data-testid="promo-chip">
+                            <span className="font-bold">{x.name}</span> · {describeDiscount(x)}
+                            <span className="block text-xs text-ink-700">{describeWhen(x)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <div className="mt-5 grid gap-3 sm:grid-cols-3">
                       {packages.map((p) => {
                         const sel = p.id === pkgId
@@ -307,6 +326,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Jam mulai">
                         {slots.map((s) => {
                           const sel = s.start_min === startMin
+                          const sp = s.available ? priceOf(pkg, s.start_min) : null
                           return (
                             <button
                               key={s.start_min}
@@ -321,6 +341,9 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                             >
                               <div className="font-display text-lg font-bold leading-tight">{s.label}</div>
                               <div className={`text-[11px] ${sel ? 'text-white/80' : ''}`}>s/d {minToHHMM(s.end_min)}</div>
+                              {sp && sp.promo && (
+                                <div className={`mt-0.5 text-[11px] font-bold ${sel ? 'text-white' : 'text-grape-600'}`} data-testid="slot-promo">Promo {rupiah(sp.price)}</div>
+                              )}
                             </button>
                           )
                         })}
@@ -366,7 +389,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                               }`}
                             >
                               <span className="block font-display text-lg font-bold leading-tight">{p.name}</span>
-                              <span className={`block text-xs font-semibold ${sel ? 'text-white/80' : ok ? 'text-ink-500' : 'text-ink-300'}`}>{ok || sel ? rupiah(p.price) : 'Tidak muat'}</span>
+                              <span className={`block text-xs font-semibold ${sel ? 'text-white/80' : ok ? 'text-ink-500' : 'text-ink-300'}`}>{ok || sel ? rupiah(priceOf(p, startMin).price) : 'Tidak muat'}</span>
                             </button>
                           )
                         })}
@@ -417,14 +440,14 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
             )}
           </div>
 
-          <Summary room={room} pkg={pkg} date={date} startMin={startMin} endMin={endMin} today={today} pax={pax} step={step} done={!!done} />
+          <Summary room={room} pkg={pkg} pricing={pkg ? priceOf(pkg, startMin) : null} date={date} startMin={startMin} endMin={endMin} today={today} pax={pax} step={step} done={!!done} />
         </div>
       </div>
     </section>
   )
 }
 
-function Summary({ room, pkg, date, startMin, endMin, today, pax, step, done }: { room: Room; pkg: Pkg | null; date: string; startMin: number | null; endMin: number | null; today: string; pax: number; step: number; done: boolean }) {
+function Summary({ room, pkg, pricing, date, startMin, endMin, today, pax, step, done }: { room: Room; pkg: Pkg | null; pricing: { price: number; original: number; discount: number; promo: Promo | null } | null; date: string; startMin: number | null; endMin: number | null; today: string; pax: number; step: number; done: boolean }) {
   const rows: { icon: React.ReactNode; label: string; value: string | null }[] = [
     { icon: <IconClock size={16} />, label: 'Paket', value: pkg ? `${pkg.name} · ${durationLabel(pkg.duration_mins)}` : null },
     { icon: <IconCalendar size={16} />, label: 'Tanggal', value: pkg && step >= 2 ? dateLong(date) : null },
@@ -453,7 +476,14 @@ function Summary({ room, pkg, date, startMin, endMin, today, pax, step, done }: 
         <div className="dash-h mx-6 h-[2px]" />
         <div className="flex items-end justify-between p-6">
           <span className="text-sm font-bold text-ink-700">Bayar di tempat</span>
-          <span className="font-display text-3xl font-bold">{pkg ? rupiah(pkg.price) : 'Rp0'}</span>
+          <span className="text-right">
+            {pricing && pricing.promo && (
+              <span className="block text-sm font-bold text-ink-500" data-testid="summary-promo">
+                <span className="line-through">{rupiah(pricing.original)}</span> · {pricing.promo.name}
+              </span>
+            )}
+            <span className="font-display text-3xl font-bold">{pkg ? rupiah(pricing ? pricing.price : pkg.price) : 'Rp0'}</span>
+          </span>
         </div>
       </div>
       <span className="sr-only">{relativeDayLabel(date, today)}</span>
@@ -476,6 +506,7 @@ function Success({ data, settings, onAgain }: { data: BookingSummary; settings: 
       </div>
       <p className="mt-5 font-bold">{dateLong(data.date)} · {timeRange(data.start_min, data.end_min)}</p>
       <p className="text-ink-700">{data.room_name} · {data.package_name} · {data.pax} orang · {rupiah(data.price)}, bayar di tempat</p>
+      {data.promo_name && data.promo_discount ? <p className="mt-1 text-sm font-bold text-grape-600" data-testid="success-promo">Promo {data.promo_name}: hemat {rupiah(data.promo_discount)}</p> : null}
       <div className="mt-7 flex flex-wrap justify-center gap-3 sm:justify-start">
         {settings.whatsapp && (
           <a className="btn-primary" href={waLink(settings.whatsapp, msg)} target="_blank" rel="noopener noreferrer">

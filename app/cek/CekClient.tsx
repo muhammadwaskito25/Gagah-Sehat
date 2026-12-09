@@ -71,6 +71,7 @@ export default function CekClient({ whatsapp }: { whatsapp: string }) {
                   <p className="font-display text-3xl font-bold tracking-[0.1em]">{b.code}</p>
                   <p className="mt-1 font-bold">{dateLong(b.date)}</p>
                   <p className="text-ink-700">{timeRange(b.start_min, b.end_min)} · {b.room_name ? `${b.room_name} · ` : ''}{b.package_name} ({durationLabel(b.end_min - b.start_min)}) · {rupiah(b.price)}</p>
+                  {b.promo_name && b.promo_discount ? <p className="text-sm font-bold text-grape-600">Promo {b.promo_name}: hemat {rupiah(b.promo_discount)}</p> : null}
                 </div>
                 <span className={`rounded-full border border-ink-200 px-3 py-1 text-xs font-bold ${st.cls}`}>{st.label}</span>
               </div>

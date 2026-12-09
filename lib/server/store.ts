@@ -3,7 +3,7 @@
  *  - supabaseStore : dipakai kalau SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY ada (produksi)
  *  - memoryStore   : mode demo tanpa database (data hilang saat server restart)
  */
-import type { Booking, Pkg, PublicStaff, Room, Settings, Staff } from '../types'
+import type { Booking, Pkg, Promo, PublicStaff, Room, Settings, Staff } from '../types'
 
 export class SlotTakenError extends Error {
   constructor() {
@@ -29,6 +29,10 @@ export interface Store {
   countRoomBookings(id: string): Promise<number>
   /** Hapus ruangan beserta paket khusus ruangan itu. Booking tidak ikut dihapus, jadi cek countRoomBookings dulu. */
   deleteRoom(id: string): Promise<void>
+
+  listPromos(): Promise<Promo[]>
+  savePromo(promo: Partial<Promo> & { name: string }): Promise<Promo>
+  deletePromo(id: string): Promise<void>
 
   listPackages(): Promise<Pkg[]>
   savePackage(pkg: Partial<Pkg> & { name: string }): Promise<Pkg>

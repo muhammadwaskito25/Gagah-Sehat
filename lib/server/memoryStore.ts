@@ -1,6 +1,6 @@
 import { DEFAULT_PACKAGES, DEFAULT_ROOM, DEFAULT_SETTINGS } from '../defaults'
 import { addDays, nowIn } from '../slots'
-import type { Booking, Pkg, Room, Settings, Staff } from '../types'
+import type { Booking, Pkg, Promo, Room, Settings, Staff } from '../types'
 import { hashPasswordSync } from './password'
 import { SlotTakenError, stripStaff, type NewBooking, type Store } from './store'
 
@@ -10,6 +10,7 @@ interface Mem {
   packages: Pkg[]
   bookings: Booking[]
   staff: Staff[]
+  promos: Promo[]
 }
 
 const g = globalThis as unknown as { __prMem?: Mem }
@@ -41,7 +42,7 @@ function seed(): Mem {
     { id: 'st-admin', username: 'admin', name: 'Owner (demo)', role: 'admin', password_hash: hashPasswordSync('admin123'), is_active: true, created_at: nowIso() },
     { id: 'st-kasir', username: 'kasir', name: 'Kasir (demo)', role: 'cashier', password_hash: hashPasswordSync('kasir123'), is_active: true, created_at: nowIso() },
   ]
-  return { settings, rooms: [room], packages, bookings, staff }
+  return { settings, rooms: [room], packages, bookings, staff, promos: [] }
 }
 
 export function createMemoryStore(): Store {
@@ -62,6 +63,16 @@ export function createMemoryStore(): Store {
       m.rooms.push(room)
       return clone(room)
     },
+    async listPromos() { return clone(m.promos) },
+    async savePromo(raw) {
+      const p = defined(raw)
+      const i = p.id ? m.promos.findIndex((x) => x.id === p.id) : -1
+      if (i >= 0) { m.promos[i] = { ...m.promos[i], ...p } as Promo; return clone(m.promos[i]) }
+      const promo: Promo = { id: uid(), description: '', discount_type: 'percent', discount_value: 10, max_discount: null, days: [], time_from: null, time_to: null, start_date: null, end_date: null, room_ids: [], package_ids: [], is_active: true, ...p }
+      m.promos.push(promo)
+      return clone(promo)
+    },
+    async deletePromo(id) { m.promos = m.promos.filter((p) => p.id !== id) },
     async countRoomBookings(id) { return m.bookings.filter((b) => b.room_id === id).length },
     async deleteRoom(id) {
       m.rooms = m.rooms.filter((r) => r.id !== id)

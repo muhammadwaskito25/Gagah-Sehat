@@ -7,6 +7,7 @@ const ITEMS = [
   { href: '/admin', label: 'Ringkasan' },
   { href: '/admin/booking', label: 'Booking' },
   { href: '/admin/paket', label: 'Paket & ruangan' },
+  { href: '/admin/promo', label: 'Promo' },
   { href: '/admin/pengaturan', label: 'Pengaturan' },
   { href: '/admin/staf', label: 'Staf' },
 ]

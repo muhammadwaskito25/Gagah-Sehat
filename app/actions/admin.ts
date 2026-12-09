@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from '@/lib/defaults'
 import { isFirst, storedPhotos } from '@/lib/rooms'
 import { getStore, type Store } from '@/lib/server/store'
 import { addDays, dowOf, hhmmToMin, nowIn } from '@/lib/slots'
-import { ACTIVE_STATUSES, bookingTotal, type Booking, type DayHours, type PayMethod, type Pkg, type PublicStaff, type Role, type Room, type Settings } from '@/lib/types'
+import { ACTIVE_STATUSES, bookingTotal, type Booking, type DayHours, type PayMethod, type Pkg, type Promo, type PublicStaff, type Role, type Room, type Settings } from '@/lib/types'
 import { guard, UserError, type Res } from './common'
 
 /* ───────────── Laporan & dashboard ───────────── */
@@ -94,6 +94,61 @@ export async function todayAction(): Promise<Res<string>> {
   return guard(async () => {
     await requireStaffAction(['admin'])
     return nowIn((await (await getStore()).getSettings()).timezone).date
+  })
+}
+
+/* ───────────── Promo berjadwal ───────────── */
+
+
+export async function listPromosAdminAction(): Promise<Res<Promo[]>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    return (await getStore()).listPromos()
+  })
+}
+
+export async function savePromoAction(p: Partial<Promo> & { name: string }): Promise<Res<Promo>> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    const store = await getStore()
+    const name = String(p.name ?? '').trim()
+    if (!name || name.length > 40) throw new UserError('Nama promo 1–40 karakter.')
+    const type = p.discount_type === 'fixed' ? 'fixed' : 'percent'
+    const value = Math.floor(Number(p.discount_value))
+    if (type === 'percent' && !(value >= 1 && value <= 100)) throw new UserError('Diskon persen 1–100.')
+    if (type === 'fixed' && !(value >= 1 && value <= 1_000_000)) throw new UserError('Potongan rupiah 1–1.000.000.')
+    let max: number | null = null
+    if (type === 'percent' && p.max_discount !== null && p.max_discount !== undefined && String(p.max_discount) !== '') {
+      max = Math.floor(Number(p.max_discount))
+      if (!(max >= 1 && max <= 1_000_000)) throw new UserError('Batas potongan 1–1.000.000, atau kosongkan.')
+    }
+    const days = Array.from(new Set((p.days ?? []).map(Number))).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort()
+    const time_from = p.time_from ? String(p.time_from) : null
+    const time_to = p.time_to ? String(p.time_to) : null
+    if ((time_from && !HHMM.test(time_from)) || (time_to && !HHMM.test(time_to))) throw new UserError('Format jam tidak valid.')
+    if (time_from && time_to && hhmmToMin(time_to) <= hhmmToMin(time_from)) throw new UserError('Jam selesai harus setelah jam mulai.')
+    const start_date = p.start_date ? String(p.start_date) : null
+    const end_date = p.end_date ? String(p.end_date) : null
+    if ((start_date && !isDateString(start_date)) || (end_date && !isDateString(end_date))) throw new UserError('Tanggal tidak valid.')
+    if (start_date && end_date && end_date < start_date) throw new UserError('Tanggal akhir tidak boleh sebelum tanggal mulai.')
+    const [rooms, packages, existing] = await Promise.all([store.listRooms(), store.listPackages(), store.listPromos()])
+    const room_ids = Array.from(new Set((p.room_ids ?? []).map(String)))
+    const package_ids = Array.from(new Set((p.package_ids ?? []).map(String)))
+    if (room_ids.some((id) => !rooms.some((r) => r.id === id))) throw new UserError('Ada ruangan yang tidak ditemukan.')
+    if (package_ids.some((id) => !packages.some((x) => x.id === id))) throw new UserError('Ada paket yang tidak ditemukan.')
+    if (!p.id && existing.length >= 50) throw new UserError('Maksimal 50 promo. Hapus yang sudah tidak dipakai.')
+    return store.savePromo({
+      id: p.id, name, description: String(p.description ?? '').trim().slice(0, 140), discount_type: type, discount_value: value, max_discount: max,
+      days, time_from, time_to, start_date, end_date, room_ids, package_ids, is_active: p.is_active !== false,
+    })
+  })
+}
+
+export async function deletePromoAction(id: string): Promise<Res> {
+  return guard(async () => {
+    await requireStaffAction(['admin'])
+    await (await getStore()).deletePromo(String(id))
+    return undefined
   })
 }
 

@@ -3,13 +3,13 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { requireStaffAction } from '@/lib/server/auth'
-import { activeRooms, isDateString, pickRoom } from '@/lib/server/booking'
+import { activeRooms, isDateString, pickRoom, promoPricing } from '@/lib/server/booking'
 import { packagesForRoom } from '@/lib/rooms'
 import { hashPasswordSync, verifyPasswordSync } from '@/lib/server/password'
 import { getStore } from '@/lib/server/store'
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, signSession } from '@/lib/session'
 import { addDays, hasConflict, hhmmToMin, isClosedDay, dowOf, nowIn, normalizePhone, makeCode, type Clock } from '@/lib/slots'
-import { ACTIVE_STATUSES, bookingTotal, type Booking, type BookingStatus, type PayMethod, type Pkg, type Role, type Room, type Settings } from '@/lib/types'
+import { ACTIVE_STATUSES, bookingTotal, type Booking, type BookingStatus, type PayMethod, type Pkg, type Promo, type Role, type Room, type Settings } from '@/lib/types'
 import { guard, UserError, type Res } from './common'
 
 /* ───────────── Masuk / keluar ───────────── */
@@ -63,6 +63,8 @@ export interface KasirData {
   packages: Pkg[]
   bookings: Booking[]
   upcoming: Booking[] // 1–14 hari ke depan yang masih aktif
+  /** Promo aktif, untuk pratinjau harga walk-in. Harga akhir tetap dihitung server. */
+  promos: Promo[]
 }
 
 export async function kasirLoadAction(date?: string): Promise<Res<KasirData>> {
@@ -72,13 +74,14 @@ export async function kasirLoadAction(date?: string): Promise<Res<KasirData>> {
     const settings = await store.getSettings()
     const now = nowIn(settings.timezone)
     const d = date && isDateString(date) ? date : now.date
-    const [rooms, packages, bookings, upcoming] = await Promise.all([
+    const [rooms, packages, bookings, upcoming, promos] = await Promise.all([
       activeRooms(store),
       store.listPackages(),
       store.bookingsOnDate(d),
       store.bookingsBetween(addDays(now.date, 1), addDays(now.date, 14)),
+      store.listPromos(),
     ])
-    return { now, settings, rooms, packages: packages.filter((p) => p.is_active), bookings, upcoming: upcoming.filter((b) => b.status === 'booked') }
+    return { now, settings, rooms, packages: packages.filter((p) => p.is_active), bookings, upcoming: upcoming.filter((b) => b.status === 'booked'), promos: promos.filter((p) => p.is_active) }
   })
 }
 
@@ -144,10 +147,12 @@ export async function createWalkinAction(input: WalkinInput): Promise<Res<Bookin
     const occ = day.filter((b) => b.room_id === room.id && ACTIVE_STATUSES.includes(b.status))
     if (hasConflict(start, end, occ, 0)) throw new UserError('Jam itu bentrok dengan booking lain. Lihat jadwal hari ini.')
 
+    // Promo dihitung dari jam mulai sesi ini; kasir tidak perlu memasukkannya manual
+    const pricing = promoPricing((await store.listPromos()).filter((p) => p.is_active), { roomId: room.id, packageId: pkg.id, date: now.date, startMin: start }, pkg.price)
     return store.insertBooking({
       code: makeCode(), room_id: room.id, package_id: pkg.id, package_name: pkg.name, customer_name: name, phone: phone || '', pax,
       date: now.date, start_min: start, end_min: end, status: input.startNow ? 'playing' : 'booked', source: 'walkin',
-      price: pkg.price, extra_mins: 0, extra_price: 0, discount: 0, paid: false, pay_method: null, paid_amount: 0, paid_at: null, notes: '', cancel_reason: '',
+      price: pricing.price, ...pricing.fields, extra_mins: 0, extra_price: 0, discount: 0, paid: false, pay_method: null, paid_amount: 0, paid_at: null, notes: '', cancel_reason: '',
     })
   })
 }
@@ -186,7 +191,8 @@ export async function extendBookingAction(id: string, mins: number): Promise<Res
     if (b.paid) throw new UserError('Booking sudah dibayar. Batalkan pembayaran dulu (admin) atau buat sesi baru.')
     const settings = await store.getSettings()
     const baseMins = b.end_min - b.start_min - b.extra_mins
-    const perMin = baseMins > 0 ? b.price / baseMins : 0
+    // Tambahan durasi memakai tarif normal paket, bukan harga promo
+    const perMin = baseMins > 0 ? (b.price + (b.promo_discount ?? 0)) / baseMins : 0
     const extraPrice = Math.round((perMin * add) / 500) * 500
     const end = b.end_min + add
     const close = Math.min(hhmmToMin(settings.hours[String(dowOf(b.date))]?.to ?? '24:00'), 1440)

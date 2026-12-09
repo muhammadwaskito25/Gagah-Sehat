@@ -1,6 +1,6 @@
 'use server'
 
-import { activeRooms, getPublicInfo, isDateString, pickRoom, slotsFor } from '@/lib/server/booking'
+import { activeRooms, getPublicInfo, isDateString, pickRoom, promoPricing, slotsFor } from '@/lib/server/booking'
 import { packagesForRoom } from '@/lib/rooms'
 import { getStore } from '@/lib/server/store'
 import { canCancel, makeCode, nowIn, normalizePhone, type Slot } from '@/lib/slots'
@@ -46,6 +46,9 @@ export interface BookingSummary {
   end_min: number
   package_name: string
   price: number
+  /** Promo yang dipakai dan potongannya (kosong kalau tidak ada promo). */
+  promo_name?: string
+  promo_discount?: number
   customer_name: string
   pax: number
 }
@@ -54,7 +57,7 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Re
   return guard(async () => {
     if (input.website) throw new UserError('Permintaan ditolak.')
     const store = await getStore()
-    const { settings, rooms, packages, today } = await getPublicInfo()
+    const { settings, rooms, packages, promos, today } = await getPublicInfo()
     const room = pickRoom(rooms, input.roomId)
     if (!room) throw new UserError('Ruangan belum tersedia untuk dibooking.')
     const pkg = packagesForRoom(packages, room.id).find((p) => p.id === input.packageId)
@@ -76,6 +79,9 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Re
     if (!slot) throw new UserError('Jam itu tidak tersedia.')
     if (!slot.available) throw new UserError('Jam itu sudah tidak tersedia. Pilih jam lain ya.')
 
+    // Harga dihitung server dari promo yang berlaku untuk jam mulai ini, bukan dari kiriman browser
+    const pricing = promoPricing(promos, { roomId: room.id, packageId: pkg.id, date: input.date, startMin: slot.start_min }, pkg.price)
+
     // Batasi booking aktif per nomor supaya slot tidak diborong
     const mine = (await store.bookingsByPhone(phone, today)).filter((b) => b.status === 'booked' && b.source === 'online')
     if (mine.length >= 3) throw new UserError('Kamu sudah punya 3 booking aktif. Batalkan atau tunggu salah satunya selesai dulu.')
@@ -93,7 +99,8 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Re
       end_min: slot.end_min,
       status: 'booked',
       source: 'online',
-      price: pkg.price,
+      price: pricing.price,
+      ...pricing.fields,
       extra_mins: 0,
       extra_price: 0,
       discount: 0,
@@ -104,7 +111,7 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Re
       notes,
       cancel_reason: '',
     })
-    return { code: b.code, room_name: room.name, date: b.date, start_min: b.start_min, end_min: b.end_min, package_name: b.package_name, price: b.price, customer_name: b.customer_name, pax: b.pax }
+    return { code: b.code, room_name: room.name, date: b.date, start_min: b.start_min, end_min: b.end_min, package_name: b.package_name, price: b.price, promo_name: b.promo_name || undefined, promo_discount: b.promo_discount || undefined, customer_name: b.customer_name, pax: b.pax }
   })
 }
 
@@ -116,6 +123,8 @@ export interface MyBooking {
   end_min: number
   package_name: string
   price: number
+  promo_name?: string
+  promo_discount?: number
   status: Booking['status']
   can_cancel: boolean
 }
@@ -133,7 +142,7 @@ export async function lookupBookingsAction(phoneRaw: string): Promise<Res<{ book
     return {
       cancel_before_mins: settings.cancel_before_mins,
       bookings: list.map((b) => ({
-        code: b.code, room_name: roomNames.get(b.room_id) ?? '', date: b.date, start_min: b.start_min, end_min: b.end_min, package_name: b.package_name, price: b.price, status: b.status,
+        code: b.code, room_name: roomNames.get(b.room_id) ?? '', date: b.date, start_min: b.start_min, end_min: b.end_min, package_name: b.package_name, price: b.price, promo_name: b.promo_name || undefined, promo_discount: b.promo_discount || undefined, status: b.status,
         can_cancel: canCancel(b, now, settings.cancel_before_mins),
       })),
     }
