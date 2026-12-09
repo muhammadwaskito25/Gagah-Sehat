@@ -73,8 +73,8 @@ export const isDateString = (s: unknown): s is string => typeof s === 'string' &
  * Sesi dengan durasi bebas: kombinasi paket termurah untuk `mins`, dibungkus jadi satu "paket" virtual
  * (durasi dan harga sesuai pilihan) supaya perhitungan jam kosong tetap memakai satu jalur.
  */
-export function virtualPackage(pkgs: Pkg[], mins: number): { pkg: Pkg; parts: Pkg[]; name: string } | null {
-  const q = quoteDuration(pkgs, mins)
+export function virtualPackage(pkgs: Pkg[], mins: number, startMin?: number | null): { pkg: Pkg; parts: Pkg[]; name: string } | null {
+  const q = quoteDuration(pkgs, mins, startMin)
   if (!q) return null
   const single = q.parts.length === 1 && q.parts[0].duration_mins === mins
   const name = single ? q.parts[0].name : durationLabel(mins)

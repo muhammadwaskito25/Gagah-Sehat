@@ -175,6 +175,13 @@ export async function savePackageAction(p: Partial<Pkg> & { name: string }): Pro
       id: p.id, name, description: String(p.description ?? '').slice(0, 140), duration_mins: duration, price,
       is_active: p.is_active !== false, online_bookable: p.online_bookable !== false, sort: Math.floor(Number(p.sort)) || 1,
     }
+    // Jam paket: hanya dikirim kalau dipakai (atau sebelumnya dipakai), supaya database lama tanpa kolom itu tetap jalan.
+    const tf = p.time_from ? String(p.time_from) : null
+    const tt = p.time_to ? String(p.time_to) : null
+    if ((tf && !HHMM.test(tf)) || (tt && !HHMM.test(tt))) throw new UserError('Format jam tidak valid.')
+    if (tf && tt && hhmmToMin(tt) <= hhmmToMin(tf)) throw new UserError('Jam akhir harus setelah jam mulai.')
+    const beforeWin = p.id ? (await store.listPackages()).find((x) => x.id === p.id) : undefined
+    if (tf || tt || beforeWin?.time_from || beforeWin?.time_to) { next.time_from = tf; next.time_to = tt }
     // room_id hanya dikirim kalau dipakai (atau sebelumnya dipakai), supaya database lama tanpa kolom itu tetap jalan.
     const roomId = p.room_id ? String(p.room_id) : null
     const before = p.id ? (await store.listPackages()).find((x) => x.id === p.id) : undefined

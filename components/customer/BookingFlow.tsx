@@ -60,7 +60,9 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
   const unit = stepOf(packages)
   const maxMins = maxMinsOf(packages)
   const mins = Math.min(maxMins, Math.max(unit, Math.round((minsRaw || unit) / unit) * unit))
-  const quote = useMemo(() => quoteDuration(packages, mins), [packages, mins])
+  // Harga bergantung jam mulai (paket berjam seperti Happy Hour). Sebelum jam dipilih, memakai paket biasa.
+  const quote = useMemo(() => quoteDuration(packages, mins, startMin), [packages, mins, startMin])
+  const baseQuote = useMemo(() => quoteDuration(packages, mins), [packages, mins])
   const pkg = quote?.anchor ?? null
   const maxPax = Math.min(settings.max_pax, room.capacity)
   /** Harga durasi terpilih pada jam mulai tertentu (promo bergantung hari dan jam mulai). */
@@ -73,10 +75,10 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
     for (let i = 1; i <= 5; i++) if (unit * i <= maxMins) set.add(unit * i)
     for (const p of packages) if (p.duration_mins % unit === 0 && p.duration_mins <= maxMins) set.add(p.duration_mins)
     return [...set].sort((x, y) => x - y).map((m) => {
-      const q = quoteDuration(packages, m)
+      const q = quoteDuration(packages, m, startMin)
       return { mins: m, hint: q && q.saving > 0 ? `hemat ${q.saving >= 1000 ? `${Math.round(q.saving / 1000)}rb` : q.saving}` : undefined }
     })
-  }, [packages, unit, maxMins])
+  }, [packages, unit, maxMins, startMin])
   const roomPromos = useMemo(() => promos.filter((x) => (x.room_ids.length === 0 || x.room_ids.includes(room.id))), [promos, room.id])
   const dates = useMemo(() => {
     const n = Math.min(settings.max_advance_days, 30)
@@ -95,8 +97,8 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
   }, [room.id])
 
   useEffect(() => {
-    if (step >= 2 && pkg) void loadSlots(date, pkg.id, mins)
-  }, [step, pkg, mins, date, loadSlots])
+    if (step >= 2 && packages[0]) void loadSlots(date, packages[0].id, mins)
+  }, [step, packages, mins, date, loadSlots])
 
   // Langkah 3: cek durasi mana saja yang masih muat di jam yang dipilih, supaya durasi bisa ditambah di sini.
   useEffect(() => {
@@ -328,7 +330,9 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
                       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Jam mulai">
                         {slots.map((s) => {
                           const sel = s.start_min === startMin
-                          const sp = s.available && quote ? priceOf(quote, s.start_min) : null
+                          const sq = s.available ? quoteDuration(packages, mins, s.start_min) : null
+                          const sp = sq ? priceOf(sq, s.start_min) : null
+                          const cheaper = !!(sq && baseQuote && sq.price < baseQuote.price)
                           return (
                             <button
                               key={s.start_min}
@@ -343,8 +347,8 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
                             >
                               <div className="font-display text-lg font-bold leading-tight">{s.label}</div>
                               <div className={`text-[11px] ${sel ? 'text-white/80' : ''}`}>s/d {minToHHMM(s.end_min)}</div>
-                              {sp && sp.promo && (
-                                <div className={`mt-0.5 text-[11px] font-bold ${sel ? 'text-white' : 'text-grape-600'}`} data-testid="slot-promo">Promo {rupiah(sp.price)}</div>
+                              {sp && (sp.promo || cheaper) && (
+                                <div className={`mt-0.5 text-[11px] font-bold ${sel ? 'text-white' : 'text-grape-600'}`} data-testid="slot-promo">{sp.promo ? 'Promo ' : ''}{rupiah(sp.price)}</div>
                               )}
                             </button>
                           )

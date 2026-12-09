@@ -21,6 +21,9 @@ export interface Pkg {
   sort: number
   /** Kosong/null = berlaku di semua ruangan. Isi = hanya untuk ruangan itu. */
   room_id?: string | null
+  /** Jam mulai sesi yang boleh memakai paket ini, "HH:MM". Kosong = sepanjang hari. time_to tidak termasuk. */
+  time_from?: string | null
+  time_to?: string | null
 }
 
 export type BookingStatus = 'booked' | 'playing' | 'done' | 'cancelled' | 'no_show'

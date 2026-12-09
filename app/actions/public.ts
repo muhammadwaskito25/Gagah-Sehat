@@ -1,6 +1,7 @@
 'use server'
 
 import { activeRooms, getPublicInfo, isDateString, pickRoom, promoPricing, promoPricingParts, slotsFor, virtualPackage } from '@/lib/server/booking'
+import { packageOpenAt, hasWindow } from '@/lib/duration'
 import { packagesForRoom } from '@/lib/rooms'
 import { getStore } from '@/lib/server/store'
 import { canCancel, makeCode, nowIn, normalizePhone, type Slot } from '@/lib/slots'
@@ -28,7 +29,11 @@ export async function getSlotsAction(date: string, packageId: string, roomId?: s
     }
     if (!room || !pkg) throw new UserError('Paket belum tersedia.')
     const slots = await slotsFor(store, settings, room, pkg, date)
-    return { slots, closed: slots.length === 0 }
+    // Jam yang tidak punya harga untuk durasi ini (paket berjam di luar jamnya) tidak bisa dipilih
+    const usable = durationMins !== undefined
+      ? slots.map((s) => (s.available && !virtualPackage(online, Math.floor(Number(durationMins)), s.start_min) ? { ...s, available: false } : s))
+      : slots.map((s) => (s.available && !packageOpenAt(pkg!, s.start_min) ? { ...s, available: false } : s))
+    return { slots: usable, closed: usable.length === 0 }
   })
 }
 
@@ -44,7 +49,7 @@ export async function getFitsAction(date: string, roomId: string, startMin: numb
     const out: Record<string, boolean> = {}
     for (const m of Array.from(new Set(durations.map((d) => Math.floor(Number(d))))).slice(0, 24)) {
       const v = virtualPackage(online, m)
-      out[String(m)] = !!v && (await slotsFor(store, settings, room, v.pkg, date)).some((s) => s.start_min === startMin && s.available)
+      out[String(m)] = !!v && !!virtualPackage(online, m, startMin) && (await slotsFor(store, settings, room, v.pkg, date)).some((s) => s.start_min === startMin && s.available)
     }
     return out
   })
@@ -112,6 +117,15 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Re
     const slot = slots.find((s) => s.start_min === input.startMin)
     if (!slot) throw new UserError('Jam itu tidak tersedia.')
     if (!slot.available) throw new UserError('Jam itu sudah tidak tersedia. Pilih jam lain ya.')
+    if (parts) {
+      // Harga final mengikuti jam mulai: paket berjam hanya ikut kalau jam mulainya cocok
+      const at = virtualPackage(roomPkgs, pkg.duration_mins, slot.start_min)
+      if (!at) throw new UserError('Durasi itu tidak tersedia di jam tersebut. Pilih jam lain ya.')
+      pkg = at.pkg
+      parts = at.parts
+    } else if (hasWindow(pkg) && !packageOpenAt(pkg, slot.start_min)) {
+      throw new UserError(`Paket ${pkg.name} hanya berlaku untuk jam mulai ${pkg.time_from ?? '00:00'}–${pkg.time_to ?? '24:00'}.`)
+    }
 
     // Harga dihitung server dari promo yang berlaku untuk jam mulai ini, bukan dari kiriman browser
     const pricing = parts

@@ -1,5 +1,22 @@
 import type { Pkg } from './types'
 
+const toMin = (t: string | null | undefined): number | null => {
+  if (!t) return null
+  const [h, m] = t.split(':')
+  return Number(h) * 60 + Number(m || 0)
+}
+
+export const hasWindow = (p: Pick<Pkg, 'time_from' | 'time_to'>): boolean => !!(p.time_from || p.time_to)
+
+/** Paket boleh dipakai untuk sesi yang mulai pada startMin? Paket tanpa jam selalu boleh. */
+export function packageOpenAt(p: Pick<Pkg, 'time_from' | 'time_to'>, startMin: number): boolean {
+  const from = toMin(p.time_from)
+  const to = toMin(p.time_to)
+  if (from !== null && startMin < from) return false
+  if (to !== null && startMin >= to) return false
+  return true
+}
+
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
 
 export interface DurationQuote {
@@ -32,8 +49,17 @@ export function maxMinsOf(pkgs: Pkg[]): number {
  * Harga untuk durasi bebas: kombinasi paket termurah yang pas jumlah menitnya.
  * Contoh paket 1 jam Rp50.000 dan 3 jam Rp120.000: 2 jam = Rp100.000, 4 jam = Rp170.000.
  * Seri harga: pilih yang paketnya lebih sedikit.
+ * Paket yang dibatasi jam hanya ikut dihitung kalau jam mulai sesi (startMin) ada di jamnya.
  */
-export function quoteDuration(pkgs: Pkg[], mins: number): DurationQuote | null {
+export function quoteDuration(pkgs: Pkg[], mins: number, startMin?: number | null): DurationQuote | null {
+  if (startMin === undefined || startMin === null) {
+    // Jam mulai belum dipilih: pakai paket tanpa batas jam dulu. Kalau durasi itu hanya bisa lewat paket berjam, pakai semuanya.
+    return quoteFrom(pkgs.filter((p) => !hasWindow(p)), mins) ?? quoteFrom(pkgs, mins)
+  }
+  return quoteFrom(pkgs.filter((p) => packageOpenAt(p, startMin)), mins)
+}
+
+function quoteFrom(pkgs: Pkg[], mins: number): DurationQuote | null {
   const list = pkgs.filter((p) => p.duration_mins > 0).sort((a, b) => b.duration_mins - a.duration_mins)
   if (list.length === 0 || !(mins > 0)) return null
   const g = list.reduce((a, p) => gcd(a, p.duration_mins), 0)

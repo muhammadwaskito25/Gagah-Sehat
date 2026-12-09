@@ -86,6 +86,11 @@ alter table pr_staff enable row level security;
 -- Database lama (dibuat sebelum ada paket per ruangan): jalankan baris ini sekali. Aman diulang.
 alter table pr_packages add column if not exists room_id uuid references pr_rooms(id) on delete cascade;
 
+-- ───────────── Jam paket ─────────────
+-- Paket yang hanya bisa dipesan di jam tertentu (mis. Happy Hour 10:00–15:00). Yang dihitung jam mulai sesi. Kosong = sepanjang hari.
+alter table pr_packages add column if not exists time_from text;
+alter table pr_packages add column if not exists time_to text;
+
 -- ───────────── Promo berjadwal ─────────────
 -- Jalankan sekali (aman diulang). Array kosong (days, room_ids, package_ids) = berlaku untuk semua.
 create table if not exists pr_promos (

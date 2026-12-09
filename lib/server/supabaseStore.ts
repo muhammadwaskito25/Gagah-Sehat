@@ -118,6 +118,9 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
     async savePackage(p) {
       const q = p.id ? db.from('pr_packages').update(p).eq('id', p.id) : db.from('pr_packages').insert(p)
       const { data, error } = await q.select().single()
+      if (error && /time_from|time_to/.test(error.message)) {
+        throw new Error('Database belum punya kolom jam paket (time_from, time_to). Jalankan bagian "jam paket" di bawah supabase/playroom.sql lewat Supabase > SQL Editor.')
+      }
       if (error && /room_id/.test(error.message)) {
         throw new Error('Database belum punya kolom room_id. Jalankan baris "alter table pr_packages ..." di bagian bawah supabase/playroom.sql lewat Supabase > SQL Editor.')
       }

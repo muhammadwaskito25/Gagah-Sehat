@@ -43,6 +43,7 @@ export default function PaketManager() {
               <p className="text-sm text-ink-700">{rupiah(p.price)}{p.description ? ` · ${p.description}` : ''}</p>
               <div className="mt-1 flex gap-1.5">
                 {!p.is_active && <span className="chip bg-ink-100">Nonaktif</span>}
+                {(p.time_from || p.time_to) && <span className="chip bg-grape-100 text-grape-600" data-testid="pkg-window">Jam {p.time_from ?? '00:00'}–{p.time_to ?? '24:00'}</span>}
                 {p.is_active && !p.online_bookable && <span className="chip bg-lemon-100">Hanya kasir</span>}
                 {p.is_active && p.online_bookable && <span className="chip bg-mint-100">Tampil di booking online</span>}
                 {(rooms?.length ?? 0) > 1 && <span className="chip bg-grape-100">{p.room_id ? rooms?.find((r) => r.id === p.room_id)?.name ?? 'Ruangan dihapus' : 'Semua ruangan'}</span>}
@@ -65,7 +66,7 @@ export default function PaketManager() {
   )
 }
 
-function PkgModal({ rooms, draft, onClose, onSaved }: { rooms: AdminRoom[]; draft: PkgDraft; onClose: () => void; onSaved: () => Promise<void> }) {
+export function PkgModal({ rooms, draft, onClose, onSaved }: { rooms: AdminRoom[]; draft: PkgDraft; onClose: () => void; onSaved: () => Promise<void> }) {
   const [d, setD] = useState(draft)
   const [err, setErr] = useState('')
   const [pending, start] = useTransition()
@@ -76,6 +77,14 @@ function PkgModal({ rooms, draft, onClose, onSaved }: { rooms: AdminRoom[]; draf
         <div className="grid grid-cols-2 gap-3">
           <div><label className="label" htmlFor="pd">Durasi (menit)</label><input id="pd" type="number" min={15} step={15} className="field" value={d.duration_mins ?? 60} onChange={(e) => setD({ ...d, duration_mins: Number(e.target.value) })} required /></div>
           <div><label className="label" htmlFor="pp">Harga (Rp)</label><input id="pp" type="number" min={0} step={1000} className="field" value={d.price ?? 0} onChange={(e) => setD({ ...d, price: Number(e.target.value) })} required /></div>
+        </div>
+        <div>
+          <span className="label">Bisa dipesan dari jam berapa? <span className="font-normal text-ink-500">(kosong = sepanjang hari)</span></span>
+          <div className="grid grid-cols-2 gap-3">
+            <input aria-label="Dari jam" type="time" className="field" value={d.time_from ?? ''} onChange={(e) => setD({ ...d, time_from: e.target.value || null })} />
+            <input aria-label="Sampai jam" type="time" className="field" value={d.time_to ?? ''} onChange={(e) => setD({ ...d, time_to: e.target.value || null })} />
+          </div>
+          <p className="mt-1 text-xs text-ink-500">Yang dihitung jam mulai sesi. Misal Happy Hour 10:00–15:00: mulai 14:00 boleh, mulai 15:00 tidak. Paket ini bisa dipesan beberapa jam sekaligus dengan harga per paketnya.</p>
         </div>
         <div><label className="label" htmlFor="pk">Keterangan</label><input id="pk" className="field" value={d.description ?? ''} onChange={(e) => setD({ ...d, description: e.target.value })} maxLength={80} /></div>
         {rooms.length > 1 && (
