@@ -1,6 +1,8 @@
 import { computeSlots, nowIn, type Occupied, type Slot } from '../slots'
 import { ACTIVE_STATUSES, type Booking, type Pkg, type Promo, type Room, type Settings } from '../types'
-import { priceWithPromo, type PromoContext } from '../promo'
+import { priceWithPromo, priceWithPromoParts, type PromoContext } from '../promo'
+import { quoteDuration } from '../duration'
+import { durationLabel } from '../format'
 import { cheapestOf, displayPhotos, packagesForRoom } from '../rooms'
 import { getStore, type Store } from './store'
 
@@ -66,3 +68,21 @@ export async function slotsFor(store: Store, settings: Settings, room: Room, pkg
 }
 
 export const isDateString = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
+
+/**
+ * Sesi dengan durasi bebas: kombinasi paket termurah untuk `mins`, dibungkus jadi satu "paket" virtual
+ * (durasi dan harga sesuai pilihan) supaya perhitungan jam kosong tetap memakai satu jalur.
+ */
+export function virtualPackage(pkgs: Pkg[], mins: number): { pkg: Pkg; parts: Pkg[]; name: string } | null {
+  const q = quoteDuration(pkgs, mins)
+  if (!q) return null
+  const single = q.parts.length === 1 && q.parts[0].duration_mins === mins
+  const name = single ? q.parts[0].name : durationLabel(mins)
+  return { pkg: { ...q.anchor, duration_mins: mins, price: q.price, name }, parts: q.parts, name }
+}
+
+/** Harga dengan promo untuk paket virtual hasil virtualPackage. */
+export function promoPricingParts(promos: Promo[], ctx: Omit<PromoContext, 'packageId'>, parts: Pkg[], original: number) {
+  const r = priceWithPromoParts(promos, ctx, parts, original)
+  return { price: r.price, fields: r.promo ? { promo_name: r.promo.name, promo_discount: r.discount } : {} }
+}

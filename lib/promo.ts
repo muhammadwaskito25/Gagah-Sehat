@@ -1,5 +1,5 @@
 import { dowOf } from './slots'
-import type { Promo } from './types'
+import type { Pkg, Promo } from './types'
 
 export const PROMO_DAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
 /** Urutan tampil Senin dulu. */
@@ -61,6 +61,23 @@ export function priceWithPromo(promos: Promo[], ctx: PromoContext, original: num
   for (const p of promos) {
     if (!isPromoApplicable(p, ctx)) continue
     const d = computeDiscount(p, original)
+    if (d <= 0) continue
+    if (!best || d > best.discount || (d === best.discount && p.id < best.promo.id)) best = { promo: p, discount: d }
+  }
+  return best ? { price: original - best.discount, original, discount: best.discount, promo: best.promo } : { price: original, original, discount: 0, promo: null }
+}
+
+/**
+ * Seperti priceWithPromo, untuk sesi yang terdiri dari beberapa paket (durasi bebas).
+ * Promo yang dibatasi ke paket tertentu hanya memotong bagian harga dari paket itu.
+ */
+export function priceWithPromoParts(promos: Promo[], ctx: Omit<PromoContext, 'packageId'>, parts: Pkg[], original: number): PromoPrice {
+  let best: { promo: Promo; discount: number } | null = null
+  for (const p of promos) {
+    if (!isPromoApplicable({ ...p, package_ids: [] }, { ...ctx, packageId: '' })) continue
+    const scoped = p.package_ids.length ? parts.filter((x) => p.package_ids.includes(x.id)) : parts
+    if (scoped.length === 0) continue
+    const d = computeDiscount(p, scoped.reduce((a, x) => a + x.price, 0))
     if (d <= 0) continue
     if (!best || d > best.discount || (d === best.discount && p.id < best.promo.id)) best = { promo: p, discount: d }
   }

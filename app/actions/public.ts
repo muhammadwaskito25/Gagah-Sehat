@@ -1,10 +1,10 @@
 'use server'
 
-import { activeRooms, getPublicInfo, isDateString, pickRoom, promoPricing, slotsFor } from '@/lib/server/booking'
+import { activeRooms, getPublicInfo, isDateString, pickRoom, promoPricing, promoPricingParts, slotsFor, virtualPackage } from '@/lib/server/booking'
 import { packagesForRoom } from '@/lib/rooms'
 import { getStore } from '@/lib/server/store'
 import { canCancel, makeCode, nowIn, normalizePhone, type Slot } from '@/lib/slots'
-import type { Booking } from '@/lib/types'
+import type { Booking, Pkg } from '@/lib/types'
 import { guard, UserError, type Res } from './common'
 
 export interface SlotsResult {
@@ -13,22 +13,48 @@ export interface SlotsResult {
 }
 
 /** Jam yang bisa dipilih untuk satu paket pada satu tanggal. */
-export async function getSlotsAction(date: string, packageId: string, roomId?: string): Promise<Res<SlotsResult>> {
+export async function getSlotsAction(date: string, packageId: string, roomId?: string, durationMins?: number): Promise<Res<SlotsResult>> {
   return guard(async () => {
     if (!isDateString(date)) throw new UserError('Tanggal tidak valid.')
     const store = await getStore()
     const [settings, rooms, packages] = await Promise.all([store.getSettings(), activeRooms(store), store.listPackages()])
     const room = pickRoom(rooms, roomId)
-    const pkg = room && packagesForRoom(packages, room.id).find((p) => p.id === packageId && p.is_active && p.online_bookable)
+    const online = room ? packagesForRoom(packages, room.id).filter((p) => p.is_active && p.online_bookable) : []
+    let pkg = online.find((p) => p.id === packageId)
+    if (durationMins !== undefined) {
+      const v = virtualPackage(online, Math.floor(Number(durationMins)))
+      if (!v) throw new UserError('Durasi itu tidak tersedia.')
+      pkg = v.pkg
+    }
     if (!room || !pkg) throw new UserError('Paket belum tersedia.')
     const slots = await slotsFor(store, settings, room, pkg, date)
     return { slots, closed: slots.length === 0 }
   })
 }
 
+/** Durasi mana saja (kelipatan paket terpendek) yang masih muat jika mulai di jam tertentu. Kuncinya menit. */
+export async function getFitsAction(date: string, roomId: string, startMin: number, durations: number[]): Promise<Res<Record<string, boolean>>> {
+  return guard(async () => {
+    if (!isDateString(date)) throw new UserError('Tanggal tidak valid.')
+    const store = await getStore()
+    const [settings, rooms, packages] = await Promise.all([store.getSettings(), activeRooms(store), store.listPackages()])
+    const room = pickRoom(rooms, roomId)
+    if (!room) throw new UserError('Ruangan tidak ditemukan.')
+    const online = packagesForRoom(packages, room.id).filter((p) => p.is_active && p.online_bookable)
+    const out: Record<string, boolean> = {}
+    for (const m of Array.from(new Set(durations.map((d) => Math.floor(Number(d))))).slice(0, 24)) {
+      const v = virtualPackage(online, m)
+      out[String(m)] = !!v && (await slotsFor(store, settings, room, v.pkg, date)).some((s) => s.start_min === startMin && s.available)
+    }
+    return out
+  })
+}
+
 export interface CreateBookingInput {
   roomId?: string
   packageId: string
+  /** Durasi bebas dalam menit. Kalau diisi, harga dihitung dari kombinasi paket termurah. */
+  durationMins?: number
   date: string
   startMin: number
   name: string
@@ -60,7 +86,15 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Re
     const { settings, rooms, packages, promos, today } = await getPublicInfo()
     const room = pickRoom(rooms, input.roomId)
     if (!room) throw new UserError('Ruangan belum tersedia untuk dibooking.')
-    const pkg = packagesForRoom(packages, room.id).find((p) => p.id === input.packageId)
+    const roomPkgs = packagesForRoom(packages, room.id)
+    let pkg = roomPkgs.find((p) => p.id === input.packageId)
+    let parts: Pkg[] | null = null
+    if (input.durationMins !== undefined) {
+      const v = virtualPackage(roomPkgs, Math.floor(Number(input.durationMins)))
+      if (!v) throw new UserError('Durasi itu tidak tersedia.')
+      pkg = v.pkg
+      parts = v.parts
+    }
     if (!pkg) throw new UserError('Paket tidak ditemukan.')
     if (!isDateString(input.date)) throw new UserError('Tanggal tidak valid.')
 
@@ -80,7 +114,9 @@ export async function createBookingAction(input: CreateBookingInput): Promise<Re
     if (!slot.available) throw new UserError('Jam itu sudah tidak tersedia. Pilih jam lain ya.')
 
     // Harga dihitung server dari promo yang berlaku untuk jam mulai ini, bukan dari kiriman browser
-    const pricing = promoPricing(promos, { roomId: room.id, packageId: pkg.id, date: input.date, startMin: slot.start_min }, pkg.price)
+    const pricing = parts
+      ? promoPricingParts(promos, { roomId: room.id, date: input.date, startMin: slot.start_min }, parts, pkg.price)
+      : promoPricing(promos, { roomId: room.id, packageId: pkg.id, date: input.date, startMin: slot.start_min }, pkg.price)
 
     // Batasi booking aktif per nomor supaya slot tidak diborong
     const mine = (await store.bookingsByPhone(phone, today)).filter((b) => b.status === 'booked' && b.source === 'online')

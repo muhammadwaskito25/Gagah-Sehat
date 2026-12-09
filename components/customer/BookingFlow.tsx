@@ -1,13 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
-import { createBookingAction, getSlotsAction, type BookingSummary } from '@/app/actions/public'
+import { createBookingAction, getFitsAction, getSlotsAction, type BookingSummary } from '@/app/actions/public'
+import DurationPicker, { type DurationChip } from './DurationPicker'
 import { IconArrow, IconCalendar, IconCheck, IconChat, IconClock, IconMinus, IconPlus, IconUsers, featureIcon } from '@/components/icons'
 import { dateLong, durationLabel, relativeDayLabel, rupiah, timeRange, waLink } from '@/lib/format'
 import { packagesForRoom } from '@/lib/rooms'
 import type { PublicRoom } from '@/lib/server/booking'
 import { addDays, dowOf, isClosedDay, DAY_NAMES, minToHHMM, type Slot } from '@/lib/slots'
-import { describeWhen, priceWithPromo } from '@/lib/promo'
+import { maxMinsOf, quoteDuration, stepOf, type DurationQuote } from '@/lib/duration'
+import { describeWhen, priceWithPromoParts } from '@/lib/promo'
 import type { Pkg, Promo, Room, Settings } from '@/lib/types'
 
 export interface InitialPick {
@@ -36,12 +38,13 @@ const STEPS = ['Pilihan', 'Waktu', 'Data kamu'] as const
 export default function BookingFlow({ settings, rooms, packages: allPackages, promos = [], today, initial = null, initialRoomId }: Props) {
   const [step, setStep] = useState<1 | 2 | 3>(initial ? 3 : 1)
   const [roomId, setRoomId] = useState<string>(initial?.roomId ?? initialRoomId ?? rooms[0].id)
-  const [pkgId, setPkgId] = useState<string>(initial?.packageId ?? '')
+  // Durasi pilihan (menit). 0 = belum diubah, pakai kelipatan terkecil ruangan.
+  const [minsRaw, setMinsRaw] = useState<number>(() => (initial ? allPackages.find((p) => p.id === initial.packageId)?.duration_mins ?? 0 : 0))
   const [date, setDate] = useState<string>(initial?.date ?? today)
   const [startMin, setStartMin] = useState<number | null>(initial?.startMin ?? null)
   const [slots, setSlots] = useState<Slot[] | null>(null)
   const [slotError, setSlotError] = useState('')
-  const [fits, setFits] = useState<Record<string, boolean> | null>(null) // durasi mana yang muat di jam terpilih
+  const [fits, setFits] = useState<Record<string, boolean> | null>(null) // durasi (menit) mana yang muat di jam terpilih
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [pax, setPax] = useState(2)
@@ -54,23 +57,36 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
 
   const room = rooms.find((r) => r.id === roomId) ?? rooms[0]
   const packages = useMemo(() => packagesForRoom(allPackages, room.id), [allPackages, room.id])
-  const pkg = packages.find((p) => p.id === pkgId) ?? null
+  const unit = stepOf(packages)
+  const maxMins = maxMinsOf(packages)
+  const mins = Math.min(maxMins, Math.max(unit, Math.round((minsRaw || unit) / unit) * unit))
+  const quote = useMemo(() => quoteDuration(packages, mins), [packages, mins])
+  const pkg = quote?.anchor ?? null
   const maxPax = Math.min(settings.max_pax, room.capacity)
-  /** Harga satu paket pada jam mulai tertentu (promo bergantung hari dan jam mulai). */
+  /** Harga durasi terpilih pada jam mulai tertentu (promo bergantung hari dan jam mulai). */
   const priceOf = useCallback(
-    (p: Pkg, sm: number | null) => (sm === null ? { price: p.price, original: p.price, discount: 0, promo: null as Promo | null } : priceWithPromo(promos, { roomId: room.id, packageId: p.id, date, startMin: sm }, p.price)),
+    (q: DurationQuote, sm: number | null) => (sm === null ? { price: q.price, original: q.price, discount: 0, promo: null as Promo | null } : priceWithPromoParts(promos, { roomId: room.id, date, startMin: sm }, q.parts, q.price)),
     [promos, room.id, date],
   )
+  const chips = useMemo<DurationChip[]>(() => {
+    const set = new Set<number>()
+    for (let i = 1; i <= 5; i++) if (unit * i <= maxMins) set.add(unit * i)
+    for (const p of packages) if (p.duration_mins % unit === 0 && p.duration_mins <= maxMins) set.add(p.duration_mins)
+    return [...set].sort((x, y) => x - y).map((m) => {
+      const q = quoteDuration(packages, m)
+      return { mins: m, hint: q && q.saving > 0 ? `hemat ${q.saving >= 1000 ? `${Math.round(q.saving / 1000)}rb` : q.saving}` : undefined }
+    })
+  }, [packages, unit, maxMins])
   const roomPromos = useMemo(() => promos.filter((x) => (x.room_ids.length === 0 || x.room_ids.includes(room.id))), [promos, room.id])
   const dates = useMemo(() => {
     const n = Math.min(settings.max_advance_days, 30)
     return Array.from({ length: n + 1 }, (_, i) => addDays(today, i))
   }, [settings.max_advance_days, today])
 
-  const loadSlots = useCallback(async (d: string, pid: string) => {
+  const loadSlots = useCallback(async (d: string, pid: string, m: number) => {
     setSlots(null)
     setSlotError('')
-    const r = await getSlotsAction(d, pid, room.id)
+    const r = await getSlotsAction(d, pid, room.id, m)
     if (r.ok) setSlots(r.data.slots)
     else {
       setSlots([])
@@ -79,41 +95,38 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
   }, [room.id])
 
   useEffect(() => {
-    if (step >= 2 && pkgId) void loadSlots(date, pkgId)
-  }, [step, pkgId, date, loadSlots])
+    if (step >= 2 && pkg) void loadSlots(date, pkg.id, mins)
+  }, [step, pkg, mins, date, loadSlots])
 
   // Langkah 3: cek durasi mana saja yang masih muat di jam yang dipilih, supaya durasi bisa ditambah di sini.
   useEffect(() => {
     if (step !== 3 || startMin === null) return
     let alive = true
     setFits(null)
-    void Promise.all(
-      packages.map(async (p) => {
-        const r = await getSlotsAction(date, p.id, room.id)
-        return [p.id, r.ok && r.data.slots.some((sl) => sl.start_min === startMin && sl.available)] as const
-      }),
-    ).then((entries) => {
-      if (alive) setFits(Object.fromEntries(entries))
+    const all: number[] = []
+    for (let m = unit; m <= maxMins; m += unit) all.push(m)
+    void getFitsAction(date, room.id, startMin, all).then((r) => {
+      if (alive && r.ok) setFits(r.data)
     })
     return () => {
       alive = false
     }
-  }, [step, date, startMin, packages, room.id])
+  }, [step, date, startMin, unit, maxMins, room.id])
 
   const chosenSlot = slots?.find((s) => s.start_min === startMin && s.available) ?? null
-  const endMin = chosenSlot?.end_min ?? (startMin !== null && pkg ? startMin + pkg.duration_mins : null)
+  const endMin = chosenSlot?.end_min ?? (startMin !== null && pkg ? startMin + mins : null)
 
   const submit = () => {
     setError('')
     if (!pkg || startMin === null) return
     startTransition(async () => {
-      const r = await createBookingAction({ roomId: room.id, packageId: pkg.id, date, startMin, name, phone, pax, notes, website })
+      const r = await createBookingAction({ roomId: room.id, packageId: pkg.id, durationMins: mins, date, startMin, name, phone, pax, notes, website })
       if (r.ok) {
         setDone(r.data)
         sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       } else {
         setError(r.error)
-        void loadSlots(date, pkg.id) // jam mungkin baru saja diambil
+        void loadSlots(date, pkg.id, mins) // jam mungkin baru saja diambil
       }
     })
   }
@@ -121,7 +134,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
   const reset = () => {
     setDone(null)
     setStep(1)
-    setPkgId('')
+    setMinsRaw(0)
     setStartMin(null)
     setSlots(null)
     setNotes('')
@@ -189,7 +202,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
                               onClick={() => {
                                 setRoomId(r.id)
                                 setStartMin(null)
-                                if (!packagesForRoom(allPackages, r.id).some((p) => p.id === pkgId)) setPkgId('')
+                                if (r.id !== roomId) setMinsRaw(0)
                               }}
                               className={`flex w-full flex-col overflow-hidden rounded-2xl border text-left transition sm:flex-row ${sel ? 'border-grape bg-grape-50' : 'border-ink-200 bg-white hover:border-grape'}`}
                             >
@@ -242,36 +255,22 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
                         ))}
                       </ul>
                     )}
-                    <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                      {packages.map((p) => {
-                        const sel = p.id === pkgId
-                        const tint = 'bg-white'
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => {
-                              setPkgId(p.id)
-                              setStartMin(null)
-                            }}
-                            aria-pressed={sel}
-                            className={`group relative rounded-2xl border p-4 text-left transition ${sel ? 'border-grape bg-grape text-ink shadow-sticker-sm' : `border-ink-200 ${tint} hover:border-grape`}`}
-                          >
-                            <div className={`flex items-center gap-1.5 text-xs font-bold ${sel ? 'text-white/80' : 'text-ink-500'}`}>
-                              <IconClock size={14} /> {durationLabel(p.duration_mins)}
-                            </div>
-                            <div className="mt-3 font-display text-2xl font-bold">{p.name}</div>
-                            <div className="mt-1 text-lg font-bold">{rupiah(p.price)}</div>
-                            {p.description && <p className={`mt-2 text-sm ${sel ? 'text-white/80' : 'text-ink-700'}`}>{p.description}</p>}
-                            {sel && (
-                              <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-white text-grape-600">
-                                <IconCheck size={14} strokeWidth={3} />
-                              </span>
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
+                    {packages.length > 0 && (
+                      <div className="mt-5">
+                        <DurationPicker
+                          step={unit}
+                          max={maxMins}
+                          mins={mins}
+                          onChange={(m) => {
+                            setMinsRaw(m)
+                            setStartMin(null)
+                          }}
+                          quote={quote}
+                          chips={chips}
+                        />
+                        <p className="mt-2 text-sm text-ink-500">Pilih berapa jam. Harga mengikuti paket yang paling hemat, promo dihitung setelah kamu pilih jam mulai.</p>
+                      </div>
+                    )}
                     {packages.length === 0 && <p className="mt-4 rounded-xl bg-ink-100 p-4 text-sm font-semibold">Paket belum tersedia untuk dibooking online. Hubungi kami lewat WhatsApp.</p>}
                     <div className="mt-8 flex justify-end">
                       <button type="button" className="btn-primary" disabled={!canNext2} onClick={() => setStep(2)}>
@@ -315,7 +314,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
                     </div>
 
                     <p className="mb-3 mt-6 text-sm font-bold text-ink-700">
-                      Jam mulai untuk paket {pkg.name} · {relativeDayLabel(date, today)}
+                      Jam mulai untuk {durationLabel(mins)} · {relativeDayLabel(date, today)}
                     </p>
                     {slots === null ? (
                       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-busy="true">
@@ -329,7 +328,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
                       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Jam mulai">
                         {slots.map((s) => {
                           const sel = s.start_min === startMin
-                          const sp = s.available ? priceOf(pkg, s.start_min) : null
+                          const sp = s.available && quote ? priceOf(quote, s.start_min) : null
                           return (
                             <button
                               key={s.start_min}
@@ -372,34 +371,25 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
 
                     <div className="mt-5">
                       <span className="label">Durasi</span>
-                      <div className="grid grid-cols-[repeat(auto-fit,minmax(96px,1fr))] gap-2" role="radiogroup" aria-label="Durasi main">
-                        {packages.map((p) => {
-                          const sel = p.id === pkgId
-                          const ok = fits ? fits[p.id] !== false : true
-                          return (
-                            <button
-                              key={p.id}
-                              type="button"
-                              role="radio"
-                              aria-checked={sel}
-                              disabled={!sel && !ok}
-                              onClick={() => {
-                                setPkgId(p.id)
-                                setError('')
-                              }}
-                              className={`rounded-xl border px-2 py-2.5 text-center transition ${
-                                sel ? 'border-grape bg-grape text-ink' : ok ? 'border-ink-200 bg-white hover:border-grape' : 'border-transparent bg-ink-100 text-ink-300'
-                              }`}
-                            >
-                              <span className="block font-display text-lg font-bold leading-tight">{p.name}</span>
-                              <span className={`block text-xs font-semibold ${sel ? 'text-white/80' : ok ? 'text-ink-500' : 'text-ink-300'}`}>{ok || sel ? rupiah(priceOf(p, startMin).price) : 'Tidak muat'}</span>
-                            </button>
-                          )
-                        })}
-                      </div>
+                      <DurationPicker
+                        step={unit}
+                        max={maxMins}
+                        mins={mins}
+                        onChange={(m) => {
+                          setMinsRaw(m)
+                          setError('')
+                        }}
+                        quote={quote}
+                        promo={(() => {
+                          const pr = quote ? priceOf(quote, startMin) : null
+                          return pr && pr.promo ? { price: pr.price, name: pr.promo.name } : null
+                        })()}
+                        chips={chips}
+                        fits={fits}
+                      />
                       {startMin !== null && endMin !== null && (
                         <p className="mt-2 text-sm text-ink-700">
-                          Main {timeRange(startMin, endMin)}. Mau lebih lama? Pilih durasi di atas. Yang abu-abu bentrok dengan booking lain.
+                          Main {timeRange(startMin, endMin)}. Mau lebih lama? Tekan + di atas. Tombol yang mati berarti jamnya bentrok dengan booking lain.
                         </p>
                       )}
                     </div>
@@ -443,17 +433,17 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, pr
             )}
           </div>
 
-          <Summary room={room} pkg={pkg} pricing={pkg ? priceOf(pkg, startMin) : null} date={date} startMin={startMin} endMin={endMin} today={today} pax={pax} step={step} done={!!done} />
+          <Summary room={room} quote={quote} pricing={quote ? priceOf(quote, startMin) : null} date={date} startMin={startMin} endMin={endMin} today={today} pax={pax} step={step} done={!!done} />
         </div>
       </div>
     </section>
   )
 }
 
-function Summary({ room, pkg, pricing, date, startMin, endMin, today, pax, step, done }: { room: Room; pkg: Pkg | null; pricing: { price: number; original: number; discount: number; promo: Promo | null } | null; date: string; startMin: number | null; endMin: number | null; today: string; pax: number; step: number; done: boolean }) {
+function Summary({ room, quote, pricing, date, startMin, endMin, today, pax, step, done }: { room: Room; quote: DurationQuote | null; pricing: { price: number; original: number; discount: number; promo: Promo | null } | null; date: string; startMin: number | null; endMin: number | null; today: string; pax: number; step: number; done: boolean }) {
   const rows: { icon: React.ReactNode; label: string; value: string | null }[] = [
-    { icon: <IconClock size={16} />, label: 'Paket', value: pkg ? `${pkg.name} · ${durationLabel(pkg.duration_mins)}` : null },
-    { icon: <IconCalendar size={16} />, label: 'Tanggal', value: pkg && step >= 2 ? dateLong(date) : null },
+    { icon: <IconClock size={16} />, label: 'Durasi', value: quote ? durationLabel(quote.mins) : null },
+    { icon: <IconCalendar size={16} />, label: 'Tanggal', value: quote && step >= 2 ? dateLong(date) : null },
     { icon: <IconClock size={16} />, label: 'Jam', value: startMin !== null && endMin !== null ? timeRange(startMin, endMin) : null },
     { icon: <IconUsers size={16} />, label: 'Orang', value: step >= 3 ? `${pax} orang` : null },
   ]
@@ -485,7 +475,7 @@ function Summary({ room, pkg, pricing, date, startMin, endMin, today, pax, step,
                 <span className="line-through">{rupiah(pricing.original)}</span> · {pricing.promo.name}
               </span>
             )}
-            <span className="font-display text-3xl font-bold">{pkg ? rupiah(pricing ? pricing.price : pkg.price) : 'Rp0'}</span>
+            <span className="font-display text-3xl font-bold">{quote ? rupiah(pricing ? pricing.price : quote.price) : 'Rp0'}</span>
           </span>
         </div>
       </div>
