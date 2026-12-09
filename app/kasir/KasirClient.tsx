@@ -284,7 +284,7 @@ function BookingCard({ b, roomName, nowMin, disabled, isAdmin, onStatus, onPay, 
           {b.discount > 0 && <p className="text-xs font-semibold text-ink-500">diskon {rupiah(b.discount)}</p>}
           {b.extra_mins > 0 && <p className="text-xs font-semibold text-ink-500">+{b.extra_mins} mnt ({rupiah(b.extra_price)})</p>}
           {remaining !== null && (
-            <p className={`mt-1 inline-flex items-center gap-1 text-sm font-bold ${over ? 'text-danger' : remaining <= 10 ? 'text-tangerine' : 'text-grape'}`}>
+            <p className={`mt-1 inline-flex items-center gap-1 text-sm font-bold ${over ? 'text-danger' : remaining <= 10 ? 'text-tangerine' : 'text-grape-600'}`}>
               <IconClock size={14} /> {over ? `Lewat ${-remaining} mnt` : `Sisa ${remaining} mnt`}
             </p>
           )}
@@ -346,7 +346,7 @@ function WalkinModal({ data, onClose, onDone }: { data: KasirData; onClose: () =
           <span className="label">Paket</span>
           <div className="grid grid-cols-3 gap-2">
             {roomPkgs.map((p) => (
-              <button type="button" key={p.id} onClick={() => setPkgId(p.id)} aria-pressed={p.id === pkgId} className={`rounded-xl border p-2.5 text-left ${p.id === pkgId ? 'border-grape bg-grape text-white' : 'border-ink-200'}`}>
+              <button type="button" key={p.id} onClick={() => setPkgId(p.id)} aria-pressed={p.id === pkgId} className={`rounded-xl border p-2.5 text-left ${p.id === pkgId ? 'border-grape bg-grape text-ink' : 'border-ink-200'}`}>
                 <span className="block text-sm font-bold">{p.name}</span>
                 <span className="block text-xs">{rupiah(p.price)}</span>
               </button>
@@ -413,7 +413,7 @@ function PayModal({ b, onClose, onDone }: { b: Booking; onClose: () => void; onD
         <div className="mt-4">
           <label className="label" htmlFor="rec">Uang diterima (opsional)</label>
           <input id="rec" className="field" inputMode="numeric" value={received} onChange={(e) => setReceived(e.target.value.replace(/[^0-9]/g, ''))} />
-          {rec >= total && rec > 0 && <p className="mt-2 font-display text-xl font-bold text-grape">Kembalian {rupiah(rec - total)}</p>}
+          {rec >= total && rec > 0 && <p className="mt-2 font-display text-xl font-bold text-grape-600">Kembalian {rupiah(rec - total)}</p>}
         </div>
       )}
       {err && <p role="alert" className="mt-4 rounded-xl bg-danger-100 p-3 text-sm font-semibold text-danger">{err}</p>}
@@ -479,7 +479,7 @@ export function WaModal({ b, brand, address, roomName, onClose }: { b: Booking; 
             type="button"
             aria-pressed={t.id === sel}
             onClick={() => { setSel(t.id); setText(t.text) }}
-            className={`rounded-full border px-3 py-1.5 text-sm font-bold ${t.id === sel ? 'border-grape bg-grape text-white' : 'border-ink-200 hover:border-grape'}`}
+            className={`rounded-full border px-3 py-1.5 text-sm font-bold ${t.id === sel ? 'border-grape bg-grape text-ink' : 'border-ink-200 hover:border-grape'}`}
           >
             {t.title}
           </button>

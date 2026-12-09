@@ -153,7 +153,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                         >
                           <span
                             className={`grid h-8 w-8 place-items-center rounded-full border-2 text-sm font-bold transition ${
-                              active ? 'border-grape bg-grape text-white ring-4 ring-grape/20' : complete ? 'border-grape bg-grape text-white' : 'border-ink-200 bg-white text-ink-500'
+                              active ? 'border-grape bg-grape text-ink ring-4 ring-grape/20' : complete ? 'border-grape bg-grape text-ink' : 'border-ink-200 bg-white text-ink-500'
                             }`}
                           >
                             {complete ? <IconCheck size={14} strokeWidth={3} /> : n}
@@ -198,7 +198,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                                     const Icon = featureIcon(f)
                                     return (
                                       <span key={f} className="flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-2.5 py-1 text-xs font-bold">
-                                        <Icon size={14} className="text-grape" /> {f}
+                                        <Icon size={14} className="text-grape-600" /> {f}
                                       </span>
                                     )
                                   })}
@@ -208,7 +208,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                                   <span>Mulai {rupiah(r.from_price)}</span>
                                 </span>
                                 {sel && (
-                                  <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-grape text-white" aria-hidden="true">
+                                  <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-grape text-ink" aria-hidden="true">
                                     <IconCheck size={14} strokeWidth={3} />
                                   </span>
                                 )}
@@ -233,7 +233,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                               setStartMin(null)
                             }}
                             aria-pressed={sel}
-                            className={`group relative rounded-2xl border p-4 text-left transition ${sel ? 'border-grape bg-grape text-white shadow-sticker-sm' : `border-ink-200 ${tint} hover:border-grape`}`}
+                            className={`group relative rounded-2xl border p-4 text-left transition ${sel ? 'border-grape bg-grape text-ink shadow-sticker-sm' : `border-ink-200 ${tint} hover:border-grape`}`}
                           >
                             <div className={`flex items-center gap-1.5 text-xs font-bold ${sel ? 'text-white/80' : 'text-ink-500'}`}>
                               <IconClock size={14} /> {durationLabel(p.duration_mins)}
@@ -242,7 +242,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                             <div className="mt-1 text-lg font-bold">{rupiah(p.price)}</div>
                             {p.description && <p className={`mt-2 text-sm ${sel ? 'text-white/80' : 'text-ink-700'}`}>{p.description}</p>}
                             {sel && (
-                              <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-white text-grape">
+                              <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-white text-grape-600">
                                 <IconCheck size={14} strokeWidth={3} />
                               </span>
                             )}
@@ -280,7 +280,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                                 setStartMin(null)
                               }}
                               className={`flex w-[68px] shrink-0 flex-col items-center rounded-2xl border py-2.5 transition ${
-                                sel ? 'border-grape bg-grape text-white shadow-sticker-sm' : closed ? 'border-dashed border-ink-200 text-ink-300' : 'border-ink-200 hover:border-grape'
+                                sel ? 'border-grape bg-grape text-ink shadow-sticker-sm' : closed ? 'border-dashed border-ink-200 text-ink-300' : 'border-ink-200 hover:border-grape'
                               }`}
                             >
                               <span className={`text-[11px] font-bold ${sel ? 'text-white/80' : 'text-ink-500'}`}>{d === today ? 'Hari ini' : DAY_NAMES[dowOf(d)].slice(0, 3)}</span>
@@ -316,7 +316,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                               disabled={!s.available}
                               onClick={() => setStartMin(s.start_min)}
                               className={`rounded-xl border px-2 py-2.5 text-center transition ${
-                                sel ? 'border-grape bg-grape text-white shadow-sticker-sm' : s.available ? 'border-ink-200 hover:border-grape hover:bg-grape-50' : 'border-transparent bg-ink-100 text-ink-300 line-through'
+                                sel ? 'border-grape bg-grape text-ink shadow-sticker-sm' : s.available ? 'border-ink-200 hover:border-grape hover:bg-grape-50' : 'border-transparent bg-ink-100 text-ink-300 line-through'
                               }`}
                             >
                               <div className="font-display text-lg font-bold leading-tight">{s.label}</div>
@@ -362,7 +362,7 @@ export default function BookingFlow({ settings, rooms, packages: allPackages, to
                                 setError('')
                               }}
                               className={`rounded-xl border px-2 py-2.5 text-center transition ${
-                                sel ? 'border-grape bg-grape text-white' : ok ? 'border-ink-200 bg-white hover:border-grape' : 'border-transparent bg-ink-100 text-ink-300'
+                                sel ? 'border-grape bg-grape text-ink' : ok ? 'border-ink-200 bg-white hover:border-grape' : 'border-transparent bg-ink-100 text-ink-300'
                               }`}
                             >
                               <span className="block font-display text-lg font-bold leading-tight">{p.name}</span>
@@ -432,7 +432,7 @@ function Summary({ room, pkg, date, startMin, endMin, today, pax, step, done }: 
     { icon: <IconUsers size={16} />, label: 'Orang', value: step >= 3 ? `${pax} orang` : null },
   ]
   return (
-    <aside className="lg:sticky lg:top-6" aria-label="Ringkasan booking" style={{ filter: 'drop-shadow(0 14px 22px rgba(22,18,58,.12))' }}>
+    <aside className="lg:sticky lg:top-6" aria-label="Ringkasan booking" style={{ filter: 'drop-shadow(0 14px 22px rgba(10,10,10,.12))' }}>
       <div className="ticket overflow-hidden border border-grape/25 bg-grape-50">
         <div className="p-6">
           <p className="font-display text-lg font-bold">{done ? 'Tiketmu sudah jadi' : 'Tiket kamu'}</p>

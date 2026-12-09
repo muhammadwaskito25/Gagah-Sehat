@@ -18,7 +18,7 @@ export default function TodaySlots({ slots, packageName, durationMins, today, cl
   const upcoming = slots.filter((s) => s.reason !== 'past') // jam yang sudah lewat tidak perlu ditampilkan
   const free = upcoming.filter((s) => s.available)
   return (
-    <div style={{ filter: 'drop-shadow(0 14px 22px rgba(22,18,58,.12))' }}>
+    <div style={{ filter: 'drop-shadow(0 14px 22px rgba(10,10,10,.12))' }}>
       <div className="ticket overflow-hidden border border-ink-200 bg-white">
         <div className="flex items-start justify-between gap-3 p-6">
           <div>

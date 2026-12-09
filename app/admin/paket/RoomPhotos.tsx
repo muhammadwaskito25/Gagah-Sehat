@@ -91,7 +91,7 @@ export default function RoomPhotos({ roomId, initial, sampleHint }: { roomId: st
               <div className="relative aspect-[4/3] bg-ink-100">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
-                {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-grape px-2.5 py-1 text-xs font-bold text-white">Utama</span>}
+                {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-grape px-2.5 py-1 text-xs font-bold text-ink">Utama</span>}
               </div>
               <div className="flex gap-2 p-2">
                 {i > 0 && (
