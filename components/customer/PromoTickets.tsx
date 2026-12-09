@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { IconArrow, IconCalendar, IconClock } from '@/components/icons'
 import { durationLabel, rupiah } from '@/lib/format'
-import { computeDiscount, describeWhen, PROMO_DAY_LABELS, PROMO_DAY_ORDER } from '@/lib/promo'
+import { computeDiscount, describeDays } from '@/lib/promo'
 import type { Pkg, Promo } from '@/lib/types'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
@@ -64,29 +64,11 @@ export default function PromoTickets({ promos, packages }: { promos: Promo[]; pa
 
               {/* Bawah: kapan berlaku, contoh harga, tombol */}
               <div className="p-4 pt-5 sm:p-5 sm:pt-6">
-                {everyDay ? (
-                  <p className="flex items-center gap-2 text-sm font-semibold"><IconCalendar size={16} className="text-grape" /> Setiap hari</p>
-                ) : (
-                  <div className="grid grid-cols-7 gap-1.5" role="img" aria-label={`Berlaku ${describeWhen({ ...p, time_from: null, time_to: null, start_date: null, end_date: null })}`}>
-                    {PROMO_DAY_ORDER.map((d) => {
-                      const on = p.days.includes(d)
-                      return (
-                        <span key={d} className={`grid h-9 place-items-center rounded-lg text-xs font-bold ${on ? 'bg-grape text-ink' : 'bg-white/10 text-white/35'}`}>
-                          {PROMO_DAY_LABELS[d]}
-                        </span>
-                      )
-                    })}
-                  </div>
-                )}
-
-                {(hasTime || until) && (
-                  <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-semibold">
-                    {hasTime && (
-                      <p className="flex items-center gap-2"><IconClock size={16} className="text-grape" /> Mulai main {p.time_from ?? '00:00'}–{p.time_to ?? '24:00'}</p>
-                    )}
-                    {until && <p className="flex items-center gap-2 text-white/75"><IconCalendar size={16} className="text-grape" /> {until}</p>}
-                  </div>
-                )}
+                <div className="space-y-2 text-sm font-semibold">
+                  <p className="flex items-center gap-2"><IconCalendar size={16} className="shrink-0 text-grape" /> {everyDay ? 'Setiap hari' : describeDays(p)}</p>
+                  {hasTime && <p className="flex items-center gap-2"><IconClock size={16} className="shrink-0 text-grape" /> Mulai main {p.time_from ?? '00:00'}–{p.time_to ?? '24:00'}</p>}
+                  {until && <p className="pl-6 text-xs font-semibold text-white/55">{until}</p>}
+                </div>
 
                 <div className="mt-5 flex items-center justify-between gap-3">
                   {ex ? (

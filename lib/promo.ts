@@ -92,6 +92,22 @@ export function describeDiscount(p: Promo): string {
   return `Potongan ${rp(p.discount_value)}`
 }
 
+const DAY_FULL = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+
+/** Hari berlaku dalam kata utuh: "Senin – Jumat", "Sabtu & Minggu", "Senin, Rabu, Jumat". Kosong kalau setiap hari. */
+export function describeDays(p: Pick<Promo, 'days'>): string {
+  if (p.days.length === 0 || p.days.length >= 7) return ''
+  const ordered = PROMO_DAY_ORDER.filter((d) => p.days.includes(d))
+  const runs: number[][] = []
+  for (const d of ordered) {
+    const last = runs[runs.length - 1]
+    if (last && PROMO_DAY_ORDER.indexOf(d) === PROMO_DAY_ORDER.indexOf(last[last.length - 1]) + 1) last.push(d)
+    else runs.push([d])
+  }
+  const parts = runs.map((r) => (r.length >= 3 ? `${DAY_FULL[r[0]]} – ${DAY_FULL[r[r.length - 1]]}` : r.map((d) => DAY_FULL[d]).join(' & ')))
+  return parts.length > 2 ? parts.slice(0, -1).join(', ') + ' & ' + parts[parts.length - 1] : parts.join(parts.length === 2 ? ' & ' : '')
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 const dayMonth = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
 
